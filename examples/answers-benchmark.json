@@ -1,0 +1,26 @@
+{
+  "goal": "Run local-vs-cloud inference benchmarks on the rig and draft an X post from the results",
+  "done_check": "a new row in the Lab (/api/bench/summary) dated today AND a draft posted to #reply-drafts",
+  "cadence": "cron",
+  "budget_max_iters": "3",
+  "budget_max_tokens": "400000",
+  "budget_max_wall": "45m",
+  "budget_on_exhaust": "park and report",
+  "may_touch": [
+    "ar-bench-runner/",
+    "#reply-drafts (draft only)"
+  ],
+  "read_only": [
+    "the Lab DB (read for dedupe)"
+  ],
+  "forbidden": [
+    "posting to X directly",
+    "placing any trade",
+    "the live trading system",
+    "publishing without Craig"
+  ],
+  "human_gates": "Craig approves the X draft before it posts",
+  "delegation_model": "Chadrock :8083 writes the report; Flash drafts the post",
+  "delegation_subdelegate": "yes",
+  "memory_path": "ar-bench-runner/.bench-state.json"
+}

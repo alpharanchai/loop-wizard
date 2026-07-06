@@ -1,0 +1,26 @@
+{
+  "goal": "Run local-vs-cloud inference benchmarks on the rig and draft an X post from the results",
+  "done_check": "a new row in the Lab (/api/bench/summary) dated today AND a draft posted to #reply-drafts",
+  "constraints": {
+    "may_touch": [
+      "ar-bench-runner/",
+      "#reply-drafts (draft only)"
+    ],
+    "read_only": [
+      "the Lab DB (read for dedupe)"
+    ],
+    "forbidden": [
+      "posting to X directly",
+      "placing any trade",
+      "the live trading system",
+      "publishing without Craig"
+    ]
+  },
+  "budgets": {
+    "max_iters": 3,
+    "max_tokens": 400000,
+    "max_wall": "45m",
+    "on_exhaust": "park and report"
+  },
+  "human_gates": "Craig approves the X draft before it posts"
+}

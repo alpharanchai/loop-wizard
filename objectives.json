@@ -1,0 +1,1 @@
+{"goal":"generate guard-railed agent loops from an 8-question interview","done_check":"tests pass and all 4 dialects render with no leftover placeholders","constraints":{"may_touch":["."],"read_only":[],"forbidden":["publishing without owner approval"]},"budgets":{"max_iters":null,"max_tokens":null,"max_wall":null,"on_exhaust":"park and report"},"human_gates":"public release"}

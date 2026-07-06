@@ -1,0 +1,26 @@
+{
+  "goal": "Compile the Ranch daily digest and publish it as a subscribable podcast",
+  "done_check": "today's daily/YYYY-MM-DD.md exists AND its mp3 is in the RSS feed with today's pubDate",
+  "cadence": "cron",
+  "budget_max_iters": "1",
+  "budget_max_tokens": "200000",
+  "budget_max_wall": "20m",
+  "budget_on_exhaust": "park and report to #simon",
+  "may_touch": [
+    "daily/",
+    "podcast/feed.xml"
+  ],
+  "read_only": [
+    "log.md",
+    "Sessions/"
+  ],
+  "forbidden": [
+    "publishing to X",
+    "any trading system",
+    "the live trading system"
+  ],
+  "human_gates": "none (internal only)",
+  "delegation_model": "local Gemma :8080",
+  "delegation_subdelegate": "no",
+  "memory_path": "daily/.digest-state.json"
+}
