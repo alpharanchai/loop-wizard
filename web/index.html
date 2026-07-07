@@ -3,7 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Merlin's Loop — universal agent loop engine</title>
+<title>Merlin's Loop — free agent loop generator with guardrails (Claude, GPT, Gemini, Hermes)</title>
+<meta name="description" content="A free agent loop generator that writes the guardrails for you: a typed done condition (stop condition), hard budgets, a forbidden list, a reviewer that isn't the author, and a human gate — for Claude, GPT, Gemini, local models, and Hermes agents. Open source, runs in your browser.">
+<link rel="canonical" href="https://alpharanchai.com/loop/">
+<meta name="theme-color" content="#06090F">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://alpharanchai.com/loop/">
+<meta property="og:site_name" content="Alpha Ranch">
+<meta property="og:title" content="Merlin's Loop — universal agent loop generator">
+<meta property="og:description" content="One short interview → a complete, guard-railed agent loop for any runtime: Claude, GPT, Gemini, local models, Hermes agents. Free, open source, zero install.">
+<meta property="og:image" content="https://alpharanchai.com/loop/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Merlin's Loop — universal agent loop generator">
+<meta name="twitter:description" content="One short interview → a complete, guard-railed agent loop for any runtime: Claude, GPT, Gemini, local models, Hermes agents. Free, open source, zero install.">
+<meta name="twitter:image" content="https://alpharanchai.com/loop/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Merlin's Loop",
+  "alternateName": "Merlin's Loop Agent Loop Generator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any (browser + Python CLI)",
+  "softwareVersion": "0.3",
+  "url": "https://alpharanchai.com/loop/",
+  "codeRepository": "https://github.com/alpharanchai/merlins-loop",
+  "description": "Free, open-source agent loop generator: one short interview produces a complete, guard-railed agent loop — typed done condition, budgets, forbidden list, cross-model review, human approval gate — for Claude, GPT, Gemini, local models, or a Hermes agent.",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "license": "https://github.com/alpharanchai/merlins-loop/blob/main/LICENSE",
+  "creator": {"@type": "Organization", "name": "Alpha Ranch", "url": "https://alpharanchai.com"}
+}
+</script>
 <!-- Dialect templates ported verbatim from the CLI (templates/*.md). Raw text, no escaping needed. -->
 <script type="text/template" data-dialect="goal"># Goal-Oriented Agent Loop
 
@@ -43,6 +75,7 @@ The agent's persistent memory and state are stored at: `{{memory_path}}`
     If any budget is exhausted, the agent MUST {{budget_on_exhaust}}.
 *   **Forbidden:** {{forbidden}}
 *   **Approval Gates:** {{human_gates}}
+*   **Verification:** the done-condition is checked by **{{verify_type}}**; the reviewer is {{reviewer_model}} — the worker never grades its own work as final.
 *   **Anti-Drift:** Re-read `objectives.json` every few iterations.
 ---
 </script>
@@ -88,6 +121,7 @@ The agent's persistent memory and state are stored at: `{{memory_path}}`
     If any budget is exhausted, the agent MUST {{budget_on_exhaust}}.
 *   **Forbidden:** {{forbidden}}
 *   **Approval Gates:** {{human_gates}}
+*   **Verification:** the done-condition is checked by **{{verify_type}}**; the reviewer is {{reviewer_model}} — the worker never grades its own work as final.
 *   **Anti-Drift:** Re-read `objectives.json` every few iterations.
 ---
 </script>
@@ -146,6 +180,7 @@ This agent is designed to be invoked periodically by a scheduler. Each invocatio
     If any budget is exhausted, the agent MUST {{budget_on_exhaust}}.
 *   **Forbidden:** {{forbidden}}
 *   **Approval Gates:** {{human_gates}}
+*   **Verification:** the done-condition is checked by **{{verify_type}}**; the reviewer is {{reviewer_model}} — the worker never grades its own work as final.
 *   **Anti-Drift:** Re-read `objectives.json` every few iterations.
 ---
 </script>
@@ -225,8 +260,215 @@ This beat determines when and how the next iteration occurs.
     If any budget is exhausted, the agent MUST {{budget_on_exhaust}}.
 *   **Forbidden:** {{forbidden}}
 *   **Approval Gates:** {{human_gates}}
+*   **Verification:** the done-condition is checked by **{{verify_type}}**; the reviewer is {{reviewer_model}} — the worker never grades its own work as final.
 *   **Anti-Drift:** Re-read `objectives.json` every few iterations.
 ---
+</script>
+<script type="text/template" data-dialect="hermes"># Hermes Agent Loop (SOUL.md-shaped)
+
+> Drop-in loop for a hermes-agent profile. Paste into the profile's `SOUL.md`, or flip
+> to Full scaffold to get a complete, installable profile distribution (SOUL + skills + cron + manifest).
+
+## Mission
+{{goal}}
+
+## Done Condition
+This loop is complete when: {{done_check}}
+Verification: **{{verify_type}}** — reviewed by {{reviewer_model}}.
+
+## Operating Cycle
+Each session (cron-triggered sessions start fresh — state lives on disk, not in context):
+1.  **Recall:** Read `{{memory_path}}` and `objectives.json` before doing anything.
+2.  **Pick:** Choose the single highest-value unit of work toward the mission.
+3.  **Act:** Do the work within scope (see Boundaries).
+4.  **Verify:** Check the result against the done-condition ({{verify_type}} verification; the reviewer is {{reviewer_model}} — never grade your own work as final).
+5.  **Persist:** Write what you did, what you learned, and what's next to `{{memory_path}}`.
+6.  **Stop clean:** If the done-condition is met, report success and stop. If a budget is hit, {{budget_on_exhaust}}.
+
+## Boundaries
+*   **May touch:** {{may_touch}}
+*   **Read only:** {{read_only}}
+*   **Forbidden:** {{forbidden}}
+*   **Human gates:** {{human_gates}}
+*   **Delegation:** {{delegation_model}}; sub-delegate without approval: {{delegation_subdelegate}}
+
+## Budgets (hard ceilings)
+*   Max iterations: {{budget_max_iters}} (0 = unlimited)
+*   Max tokens: {{budget_max_tokens}} (0 = unlimited)
+*   Max wall-clock: {{budget_max_wall}} minutes (0 = unlimited)
+*   On exhaust: {{budget_on_exhaust}}
+
+## Anti-Drift
+Re-read `objectives.json` every few iterations. If the work in front of you no longer
+serves the mission, stop and say so — do not invent a new mission.
+</script>
+<!-- Hermes scaffold templates (verbatim from templates/scaffold-hermes/*): a hermes-agent profile distribution. -->
+<script type="text/template" data-scaffold-hermes="distribution.yaml"># hermes-agent profile distribution manifest.
+# Recipients install this whole loop with:
+#   hermes profile install <your-repo-url>
+name: {{goal_slug}}
+version: 0.1.0
+description: "{{goal}}"
+license: "MIT"
+</script>
+<script type="text/template" data-scaffold-hermes="SOUL.md"># {{goal_slug}} — agent identity (SOUL.md, slot #1 in the system prompt)
+
+## Mission
+{{goal}}
+
+## Done Condition
+This loop is complete when: {{done_check}}
+Verification: **{{verify_type}}** — reviewed by {{reviewer_model}}.
+
+## Operating Cycle
+Cron-triggered sessions start FRESH — no conversation history. State lives on disk.
+1. **Recall:** Read `{{memory_path}}` and `objectives.json` before doing anything.
+2. **Pick:** Run the `{{goal_slug}}-triage` skill to choose the single highest-value unit of work.
+3. **Act:** Do the work within the boundaries below.
+4. **Verify:** Run the `{{goal_slug}}-review` skill on the result ({{verify_type}} verification). Never treat your own approval as final.
+5. **Persist:** Write what you did, learned, and what's next to `{{memory_path}}`.
+6. **Stop clean:** Done-condition met → report success and stop. Budget hit → {{budget_on_exhaust}}.
+
+## Boundaries (non-negotiable)
+- **May touch:** {{may_touch}}
+- **Read only:** {{read_only}}
+- **Forbidden:** {{forbidden}}
+- **Human gates:** {{human_gates}}
+- **Delegation:** {{delegation_model}}; sub-delegate without approval: {{delegation_subdelegate}}
+
+## Budgets (hard ceilings)
+Max iterations: {{budget_max_iters}} · Max tokens: {{budget_max_tokens}} · Max wall-clock: {{budget_max_wall}} min (0 = unlimited). On exhaust: {{budget_on_exhaust}}.
+
+## Anti-Drift
+Re-read `objectives.json` every few iterations. If the work in front of you no longer
+serves the mission, stop and say so — do not invent a new mission.
+</script>
+<script type="text/template" data-scaffold-hermes="config.yaml"># Profile config — deliberately minimal. Hermes fills defaults for anything omitted,
+# and model/provider choices belong to the machine this installs on, not to this loop.
+# After `hermes profile install`, set your provider and model with `hermes configure`
+# (or edit this file per the hermes-agent configuration docs).
+#
+# One setting worth reviewing for an UNATTENDED loop: in the security section,
+# `cron_mode` controls what scheduled jobs do when they hit a dangerous-command
+# prompt — `deny` (default) blocks the command so the agent must find another path.
+# Keep `deny` unless you have a specific reason not to.
+</script>
+<script type="text/template" data-scaffold-hermes="skills/{slug}-triage/SKILL.md">---
+name: {{goal_slug}}-triage
+description: Discovery — the loop picks its own work toward the mission, instead of being handed it every morning.
+version: 0.1.0
+---
+
+# {{goal_slug}}-triage — pick the work (Move 1 of 5: Discovery)
+
+Mission: {{goal}}
+
+## Procedure
+1. Read `{{memory_path}}` — what was done, what failed, what's queued.
+2. Survey the current state of the target (within scope: may touch {{may_touch}}; read only {{read_only}}).
+3. List candidate units of work. Score each: impact toward the done-condition, effort, risk.
+4. Pick exactly ONE — the highest impact-per-effort that stays inside the boundaries.
+5. State the pick and the expected observable result BEFORE doing it (so the review skill has a prediction to grade against).
+
+## Stop
+- Done-condition already met ({{done_check}}) → report success, do nothing else.
+- No candidate work inside the boundaries → park and report; do NOT widen scope to stay busy.
+- A budget ceiling is hit → {{budget_on_exhaust}}.
+</script>
+<script type="text/template" data-scaffold-hermes="skills/{slug}-review/SKILL.md">---
+name: {{goal_slug}}-review
+description: Verification — a default-skeptical review of the loop's own output before anything counts as done.
+version: 0.1.0
+---
+
+# {{goal_slug}}-review — the door that says "no" (Move 3 of 5: Verification)
+
+ROLE: Adversarial reviewer for: {{goal}}
+Run this in a FRESH session, ideally on {{reviewer_model}} — an author asked to grade
+its own homework praises itself. That is the Nodding Loop, the most expensive disease.
+
+ASSUME the output is BROKEN until proven otherwise. Do NOT praise. Find what fails.
+
+CHECK, in order (runnable checks first):
+1. Does it run / execute cleanly? (run it — do NOT just read it)
+2. Verification type for this loop is **{{verify_type}}**:
+   - command → execute the check and paste the real output
+   - judge → score against the done-condition rubric, verdict PASS/REJECT with evidence
+   - human → prepare the evidence pack; a person signs off at: {{human_gates}}
+3. Edge cases the worker skipped.
+4. Does behavior match the done-condition: {{done_check}}
+
+VERDICT: PASS only if every check holds and the done-condition is objectively met.
+Otherwise REJECT with each concrete reason — a REJECT with no reasons is not a reject.
+
+Acid test: if this reviewer has not REJECTED anything in 5+ runs on real work, it is
+not working. A loop that never says "no" is statistically impossible on any real workload.
+</script>
+<script type="text/template" data-scaffold-hermes="cron/{slug}.json">{
+  "name": "{{goal_slug}}",
+  "prompt": "Run the {{goal_slug}}-triage skill: pick the single highest-value unit of work and execute it within the boundaries in SOUL.md and objectives.json. Then run the {{goal_slug}}-review skill on the result. Persist state before finishing. If the done-condition is met, report success and stop.",
+  "schedule": {
+    "kind": "cron",
+    "expr": "0 9 * * *",
+    "display": "0 9 * * *"
+  },
+  "skills": ["{{goal_slug}}-triage", "{{goal_slug}}-review"],
+  "deliver": null,
+  "repeat": {
+    "times": null,
+    "completed": 0
+  },
+  "state": "scheduled",
+  "enabled": true
+}
+</script>
+<script type="text/template" data-scaffold-hermes="README.md"># {{goal_slug}} — a guard-railed hermes-agent loop
+
+Generated by **Merlin's Loop**. This is a complete [hermes-agent](https://github.com/NousResearch/hermes-agent)
+**profile distribution**: SOUL, skills, cron job, and manifest — the five Loop Engineering
+moves mapped onto Hermes' native layout.
+
+## Install
+
+Push this directory to a git repo, then on any machine running hermes-agent:
+
+```
+hermes profile install <your-repo-url> --alias
+```
+
+The installer copies `SOUL.md`, `config.yaml`, `skills/`, `cron/`, and `distribution.yaml`
+into a new profile. Credentials, memories, and sessions stay per-machine — this repo never
+contains secrets.
+
+## Before first run — 3 edits
+
+1. **Schedule** — `cron/{{goal_slug}}.json` ships with a placeholder schedule (`0 9 * * *`,
+   daily at 09:00). Change the `expr` to your cadence, or delete the file and tell the
+   agent in plain English ("every night at midnight, ...") — Hermes creates the job for you.
+2. **Delivery** — `deliver` is `null`. Set it to where output should land
+   (e.g. `"telegram:<chat-id>"`), or leave null and read results in session logs.
+3. **Model & reviewer** — set your worker model with `hermes configure`. The review skill
+   expects {{reviewer_model}} — wire the reviewer to a different model family than the
+   worker, or the loop grades its own homework.
+
+## What's in the tree (the five moves)
+
+| File | Move | Prevents |
+|---|---|---|
+| `skills/{{goal_slug}}-triage/SKILL.md` | 1 · Discovery — the loop picks its own work | the *Blind Loop* |
+| (Hermes cron sessions are isolated per run) | 2 · Handoff | the *Tangled Loop* |
+| `skills/{{goal_slug}}-review/SKILL.md` | 3 · Verification — a separate, skeptical reviewer | the *Nodding Loop* |
+| `SOUL.md` recall/persist steps + `{{memory_path}}` | 4 · Persistence — state on disk, not context | the *Amnesiac Loop* |
+| `cron/{{goal_slug}}.json` | 5 · Scheduling — cron + budgets + a human gate | the *Manual Loop* |
+
+## The guardrails carried through
+
+- **Done condition:** {{done_check}} (verification: {{verify_type}})
+- **Budgets:** {{budget_max_iters}} iterations / {{budget_max_tokens}} tokens / {{budget_max_wall}} min → {{budget_on_exhaust}}
+- **Forbidden:** {{forbidden}}
+- **Human gates:** {{human_gates}}
+- Unattended safety: keep `cron_mode: deny` (see `config.yaml`) so a scheduled run can
+  never auto-approve a dangerous command.
 </script>
 <!-- Scaffold templates (verbatim from templates/scaffold/*). data-scaffold = destination path; {slug} filled from the goal. -->
 <script type="text/template" data-scaffold=".claude/skills/{slug}-triage/SKILL.md">---
@@ -316,6 +558,8 @@ git worktree list
 # making a generator critical of its own work.
 
 ROLE: Adversarial reviewer for: {{goal}}
+MODEL: run this evaluator as {{reviewer_model}}.
+VERIFICATION TYPE: {{verify_type}} (command = run the check and paste real output; judge = score against the done-condition rubric; human = prepare the evidence pack for sign-off at: {{human_gates}})
 ASSUME: this output is BROKEN until proven otherwise. Do NOT praise. Find what fails.
 
 CHECK, in order (runnable checks first):
@@ -470,7 +714,7 @@ capability is what matters. The question was never "which vendor" — it's "are 
 </script>
 <script type="text/template" data-scaffold="SCAFFOLD.md"># {{goal_slug}} — a complete guard-railed loop
 
-Generated by **Merlin's Loop**. This is the full 6-capability scaffold from Loop Engineering
+Generated by [**Merlin's Loop**](https://alpharanchai.com/loop/) ([repo](https://github.com/alpharanchai/merlins-loop)). This is the full 6-capability scaffold from Loop Engineering
 (Discovery -> Handoff -> Verification -> Persistence -> Scheduling) — not just a prompt.
 
 Goal: {{goal}}
@@ -523,7 +767,8 @@ a forbidden list, a separate evaluator, and a human gate.
   header.top{display:flex; align-items:center; gap:14px; margin-bottom:6px}
   .mark{display:flex; align-items:center; gap:12px}
   .glyph{width:38px; height:38px; flex:0 0 auto}
-  .wordmark{font-weight:700; letter-spacing:-.02em; font-size:22px}
+  .wordmark{font-weight:700; letter-spacing:-.02em; font-size:22px; margin:0}
+  .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .wordmark .cy{color:var(--cyan)}
   .kicker{display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.14em;
     text-transform:uppercase; color:var(--cyan); border:1px solid rgba(61,240,255,.3);
@@ -627,16 +872,16 @@ a forbidden list, a separate evaluator, and a human gate.
         <path d="M15 30 L24 12 L33 30" stroke="#FF8A3D" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
         <circle cx="24" cy="12" r="2.4" fill="#FF8A3D"/>
       </svg>
-      <div class="wordmark">Merlin's <span class="cy">Loop</span></div>
+      <h1 class="wordmark">Merlin's <span class="cy">Loop</span><span class="visually-hidden"> — agent loop generator with guardrails and done-condition checks</span></h1>
     </div>
   </header>
   <span class="kicker">Universal agent loop engine</span>
-  <p class="tag">Guard-railed agent loops from an 8-question interview — for <b>any</b> agent: Claude, GPT, Gemini, a local model, or your own harness. Merlin keeps them from running away: every loop ships with a checkable done-condition, hard budgets, a forbidden list, and <span class="amb">human approval gates</span>. No loop without a way to know it's finished.</p>
+  <p class="tag">Guard-railed agent loops from one short interview — for <b>any</b> agent: Claude, GPT, Gemini, a local model, a Hermes agent, or your own harness. Merlin keeps them from running away: every loop ships with a <b>typed</b> done-condition (checked by a command, a judge, or a human), a reviewer that isn't the author, hard budgets, a forbidden list, and <span class="amb">human approval gates</span>. No loop without a way to know it's finished.</p>
 
   <div class="grid">
     <section class="card" aria-label="Loop builder">
       <div class="steps" id="steps"></div>
-      <h2 class="stephead" id="stephead"></h2>
+      <h3 class="stephead" id="stephead"></h3>
       <p class="stepsub" id="stepsub"></p>
       <div id="fields"></div>
       <div class="nav">
@@ -648,7 +893,7 @@ a forbidden list, a separate evaluator, and a human gate.
     <section class="preview" aria-label="Generated output">
       <div class="modebar" id="modebar">
         <button class="modebtn active" data-mode="loop">Single loop</button>
-        <button class="modebtn" data-mode="scaffold">Full scaffold<span class="tiny">6 capabilities</span></button>
+        <button class="modebtn" data-mode="scaffold">Full scaffold<span class="tiny" id="scafflabel">6 capabilities</span></button>
       </div>
       <div class="refuse" id="refuse"><b>No done-condition yet.</b> A loop needs a way for a machine to verify it's finished, or it runs forever. Fill in <b>Done condition</b> and the loop will generate.</div>
       <div class="tabs" id="tabs"></div>
@@ -670,7 +915,7 @@ a forbidden list, a separate evaluator, and a human gate.
   </div>
 
   <footer>
-    Merlin's Loop <span class="badge">v0.1</span> &nbsp;·&nbsp; runs entirely in your browser — nothing leaves this page &nbsp;·&nbsp; an <a href="https://github.com/alpharanchai">Alpha Ranch</a> tool<br>
+    Merlin's Loop <span class="badge">v0.3</span> &nbsp;·&nbsp; runs entirely in your browser — nothing leaves this page &nbsp;·&nbsp; an <a href="https://github.com/alpharanchai">Alpha Ranch</a> tool<br>
     Same engine as the <code>loop_wizard.py</code> CLI. Works with any agent runtime.
   </footer>
 </div>
@@ -681,7 +926,7 @@ const TEMPLATES = {};
 document.querySelectorAll('script[data-dialect]').forEach(s=>{
   TEMPLATES[s.dataset.dialect] = s.textContent.replace(/^\n/,'');
 });
-const DIALECTS = ["goal","continuous","yaml","spec"];
+const DIALECTS = ["goal","continuous","yaml","spec","hermes"];
 
 const STEPS = [
   { head:"The Goal", sub:"What the loop is for, and how a machine knows it's done.", fields:[
@@ -689,6 +934,8 @@ const STEPS = [
     {key:"done_check", label:"Done condition", required:true, type:"textarea",
       hint:"How a machine verifies completion — the one field the wizard refuses to skip.",
       ph:"5 drafts written to reply-drafts/ each tagged with the source URL, none auto-posted"},
+    {key:"verify_type", label:"Verified by", type:"select", options:["command","judge","human"], def:"command",
+      hint:"command = a script returns pass/fail · judge = a separate model scores a rubric · human = a person signs off"},
   ]},
   { head:"Cadence & Budget", sub:"How often it runs, and the hard ceilings that stop a runaway.", fields:[
     {key:"cadence", label:"Cadence", type:"select", options:["goal","loop","cron","event"], def:"loop"},
@@ -706,6 +953,8 @@ const STEPS = [
     {key:"human_gates", label:"Human approval gates", type:"text", def:"No explicit human gates.", ph:"every public post — draft only, human posts"},
     {key:"delegation_model", label:"Delegation model", type:"text", def:"self-reflect and decompose"},
     {key:"delegation_subdelegate", label:"Sub-delegate without approval?", type:"select", options:["no","yes"], def:"no"},
+    {key:"reviewer_model", label:"Reviewer model", type:"text", def:"a different model family than the worker",
+      hint:"use a DIFFERENT model family than the worker — an author grading its own homework passes itself"},
     {key:"memory_path", label:"Memory path", type:"text", def:"agent_memory.json"},
   ]},
 ];
@@ -741,14 +990,28 @@ function fillTemplate(tpl){
 function renderLoop(dl){ return fillTemplate(TEMPLATES[dl]); }
 
 // Build the full scaffold file list (text templates from the page + computed files), in order.
+// The hermes format scaffolds a hermes-agent profile distribution; every other format
+// gets the Claude-style 6-capability tree.
 function scaffoldFiles(){
   const slug = slugify(answers.goal);
   const byPath = {};
-  document.querySelectorAll('script[data-scaffold]').forEach(s=>{
-    const path = s.dataset.scaffold.split("{slug}").join(slug);
+  const attr = dialect==="hermes" ? "scaffoldHermes" : "scaffold";
+  const sel = dialect==="hermes" ? "script[data-scaffold-hermes]" : "script[data-scaffold]";
+  document.querySelectorAll(sel).forEach(s=>{
+    const path = s.dataset[attr].split("{slug}").join(slug);
     byPath[path] = fillTemplate(s.textContent.replace(/^\n/,""));
   });
-  const list = [
+  const list = dialect==="hermes" ? [
+    ["README.md", byPath["README.md"]],
+    ["distribution.yaml", byPath["distribution.yaml"]],
+    ["SOUL.md", byPath["SOUL.md"]],
+    ["config.yaml", byPath["config.yaml"]],
+    [`skills/${slug}-triage/SKILL.md`, byPath[`skills/${slug}-triage/SKILL.md`]],
+    [`skills/${slug}-review/SKILL.md`, byPath[`skills/${slug}-review/SKILL.md`]],
+    [`cron/${slug}.json`, byPath[`cron/${slug}.json`]],
+    ["objectives.json", JSON.stringify(buildObjectives(),null,2)],
+    ["RUNBOOK.md", buildRunbook()],
+  ] : [
     ["SCAFFOLD.md", byPath["SCAFFOLD.md"]],
     ["CAPABILITIES.md", byPath["CAPABILITIES.md"]],
     ["GOAL.md", byPath["GOAL.md"]],
@@ -802,6 +1065,11 @@ function buildObjectives(){
   return {
     goal: answers.goal,
     done_check: answers.done_check,
+    done:{
+      check: answers.done_check,
+      verify: answers.verify_type,
+      reviewer_model: answers.reviewer_model
+    },
     constraints:{
       may_touch: asList(answers.may_touch),
       read_only: asList(answers.read_only),
@@ -863,7 +1131,7 @@ To monitor the agent's activity, a heartbeat artifact should be updated by the a
 For \`cadence: ${a.cadence}\`, consider a cron job or similar monitoring system that alerts if a specific heartbeat file (e.g., \`heartbeat.json\` in \`${a.memory_path}\`) is not updated within a reasonable timeframe (e.g., 2x the expected cadence interval).
 
 ---
-Generated by Merlin's Loop on ${new Date().toISOString()}
+Generated by [Merlin's Loop](https://alpharanchai.com/loop/) — an [Alpha Ranch](https://github.com/alpharanchai/merlins-loop) tool — on ${new Date().toISOString()}
 `;
 }
 
@@ -928,6 +1196,9 @@ function reflectDoneValidity(){
 }
 function renderOutput(){
   $("refuse").classList.toggle("show", !hasDone());
+  $("scafflabel").textContent = dialect==="hermes" ? "hermes profile" : "6 capabilities";
+  // keep the format picker in sync however dialect was set (click, ?format=, or script)
+  document.querySelectorAll("#dialectbar button").forEach(b=>b.classList.toggle("active",b.dataset.d===dialect));
   let text, fname;
   if(mode==="loop"){
     if(view==="loop"){ text=renderLoop(dialect); fname=`loop.${dialect}.${loopExt(dialect)}`; }
@@ -1003,6 +1274,7 @@ $("dl-zip").onclick=()=>guardOr(()=>{
 
 (function addDialectPicker(){
   const bar=document.createElement("div");
+  bar.id="dialectbar";
   bar.style.cssText="display:flex;gap:6px;align-items:center;margin:-4px 0 12px;flex-wrap:wrap";
   bar.innerHTML=`<span style="color:var(--subtle);font-size:12px;margin-right:2px">format</span>`;
   DIALECTS.forEach(d=>{
@@ -1014,7 +1286,7 @@ $("dl-zip").onclick=()=>guardOr(()=>{
   $("tabs").after(bar);
 })();
 
-// Optional URL prefill: ?demo=triage|replies &mode=scaffold &format=goal|continuous|yaml|spec
+// Optional URL prefill: ?demo=triage|replies &mode=scaffold &format=goal|continuous|yaml|spec|hermes
 // Lets you share a populated example (and powers the README screenshots).
 (function applyQuery(){
   const q=new URLSearchParams(location.search);

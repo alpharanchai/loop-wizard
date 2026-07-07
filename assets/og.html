@@ -1,0 +1,60 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1200px;height:630px;overflow:hidden}
+  .banner{width:1200px;height:630px;position:relative;
+    background:
+      radial-gradient(760px 480px at 8% -20%, rgba(61,240,255,.14), transparent 60%),
+      radial-gradient(680px 460px at 100% 120%, rgba(255,138,61,.12), transparent 55%),
+      #06090F;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:#E0E0E0;overflow:hidden}
+  .orbit{position:absolute;right:48px;top:50%;transform:translateY(-50%);width:400px;height:400px;opacity:.45}
+  .content{position:absolute;left:76px;top:0;height:100%;display:flex;flex-direction:column;justify-content:center;gap:24px;z-index:2}
+  .row{display:flex;align-items:center;gap:22px}
+  .word{font-size:76px;font-weight:800;letter-spacing:-.03em;line-height:.95}
+  .word .cy{color:#3DF0FF}
+  .kick{display:inline-block;font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-size:16px;letter-spacing:.24em;text-transform:uppercase;color:#3DF0FF;
+    border:1px solid rgba(61,240,255,.35);border-radius:8px;padding:8px 16px;width:max-content}
+  .sub{font-size:26px;color:#B7C2CC;max-width:660px;line-height:1.45}
+  .sub b{color:#fff;font-weight:600}
+  .chips{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+  .chip{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:#9fb0ba;
+    border:1px solid #2A303A;border-radius:999px;padding:9px 17px;background:rgba(255,255,255,.02)}
+  .chip .n{color:#FF8A3D;font-weight:700}
+  .url{position:absolute;left:76px;bottom:40px;font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-size:17px;color:#3DF0FF;opacity:.85;z-index:2}
+</style></head>
+<body>
+<div class="banner">
+  <svg class="orbit" viewBox="0 0 520 520" fill="none">
+    <circle cx="260" cy="260" r="200" stroke="#3DF0FF" stroke-width="2" opacity=".22"/>
+    <circle cx="260" cy="260" r="150" stroke="#3DF0FF" stroke-width="2" opacity=".16"/>
+    <circle cx="260" cy="260" r="100" stroke="#FF8A3D" stroke-width="2" opacity=".16"/>
+    <circle cx="460" cy="260" r="7" fill="#3DF0FF"/>
+    <circle cx="360" cy="260" r="6" fill="#3DF0FF" opacity=".8"/>
+    <circle cx="260" cy="160" r="6" fill="#FF8A3D"/>
+    <path d="M170 320 L260 150 L350 320" stroke="#FF8A3D" stroke-width="3" fill="none" stroke-linejoin="round" opacity=".55"/>
+  </svg>
+  <div class="content">
+    <span class="kick">Universal agent loop engine</span>
+    <div class="row">
+      <svg width="74" height="74" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="15" stroke="#3DF0FF" stroke-width="2.5"/>
+        <path d="M24 9 l3.2 5.4 M39 24 l-5.4 3.2 M24 39 l-3.2-5.4 M9 24 l5.4-3.2" stroke="#3DF0FF" stroke-width="2" stroke-linecap="round"/>
+        <path d="M15 30 L24 12 L33 30" stroke="#FF8A3D" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+        <circle cx="24" cy="12" r="2.4" fill="#FF8A3D"/>
+      </svg>
+      <div class="word">Merlin's <span class="cy">Loop</span></div>
+    </div>
+    <div class="sub">Turn <b>one short interview</b> into a complete, guard-railed agent loop &mdash; for <b>any</b> runtime: Claude, GPT, Gemini, local models, Hermes agents.</div>
+    <div class="chips">
+      <span class="chip"><span class="n">5</span> moves</span>
+      <span class="chip"><span class="n">6</span> capabilities</span>
+      <span class="chip">one door that says <span class="n">no</span></span>
+      <span class="chip">hermes-ready</span>
+    </div>
+  </div>
+  <div class="url">alpharanchai.com/loop</div>
+</div>
+</body></html>

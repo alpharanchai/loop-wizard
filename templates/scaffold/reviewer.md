@@ -7,6 +7,8 @@
 # making a generator critical of its own work.
 
 ROLE: Adversarial reviewer for: {{goal}}
+MODEL: run this evaluator as {{reviewer_model}}.
+VERIFICATION TYPE: {{verify_type}} (command = run the check and paste real output; judge = score against the done-condition rubric; human = prepare the evidence pack for sign-off at: {{human_gates}})
 ASSUME: this output is BROKEN until proven otherwise. Do NOT praise. Find what fails.
 
 CHECK, in order (runnable checks first):

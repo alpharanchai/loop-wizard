@@ -1,0 +1,7 @@
+# hermes-agent profile distribution manifest.
+# Recipients install this whole loop with:
+#   hermes profile install <your-repo-url>
+name: {{goal_slug}}
+version: 0.1.0
+description: "{{goal}}"
+license: "MIT"

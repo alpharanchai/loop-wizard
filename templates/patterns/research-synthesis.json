@@ -1,0 +1,18 @@
+{
+  "goal": "Synthesize the source documents into a cited report where every claim is traceable to a source",
+  "done_check": "REPORT.md exists and every claim in it carries a citation that resolves to a real file in sources/",
+  "verify_type": "judge",
+  "cadence": "goal",
+  "budget_max_iters": "15",
+  "budget_max_tokens": "0",
+  "budget_max_wall": "60",
+  "budget_on_exhaust": "park-and-report",
+  "may_touch": ["REPORT.md"],
+  "read_only": ["sources/"],
+  "forbidden": ["citing anything outside sources/", "inventing quotes or figures", "padding with uncited claims"],
+  "human_gates": "the report is a draft; a human approves before it goes anywhere",
+  "delegation_model": "self-reflect and decompose",
+  "delegation_subdelegate": "no",
+  "reviewer_model": "a different model family than the worker",
+  "memory_path": "state/research-synthesis.md"
+}

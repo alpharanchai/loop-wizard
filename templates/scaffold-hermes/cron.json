@@ -1,0 +1,17 @@
+{
+  "name": "{{goal_slug}}",
+  "prompt": "Run the {{goal_slug}}-triage skill: pick the single highest-value unit of work and execute it within the boundaries in SOUL.md and objectives.json. Then run the {{goal_slug}}-review skill on the result. Persist state before finishing. If the done-condition is met, report success and stop.",
+  "schedule": {
+    "kind": "cron",
+    "expr": "0 9 * * *",
+    "display": "0 9 * * *"
+  },
+  "skills": ["{{goal_slug}}-triage", "{{goal_slug}}-review"],
+  "deliver": null,
+  "repeat": {
+    "times": null,
+    "completed": 0
+  },
+  "state": "scheduled",
+  "enabled": true
+}

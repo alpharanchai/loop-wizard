@@ -74,5 +74,6 @@ This beat determines when and how the next iteration occurs.
     If any budget is exhausted, the agent MUST {{budget_on_exhaust}}.
 *   **Forbidden:** {{forbidden}}
 *   **Approval Gates:** {{human_gates}}
+*   **Verification:** the done-condition is checked by **{{verify_type}}**; the reviewer is {{reviewer_model}} — the worker never grades its own work as final.
 *   **Anti-Drift:** Re-read `objectives.json` every few iterations.
 ---

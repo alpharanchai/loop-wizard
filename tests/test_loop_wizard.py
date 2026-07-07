@@ -44,6 +44,8 @@ class TestLoopWizard(unittest.TestCase):
             "human_gates": "public release",
             "delegation_model": "hierarchical",
             "delegation_subdelegate": "yes",
+            "verify_type": "command",
+            "reviewer_model": "a different model family than the worker",
             "memory_path": "./memory"
         }
 
@@ -82,8 +84,14 @@ class TestLoopWizard(unittest.TestCase):
             self.assertIsInstance(objectives_data["budgets"]["max_iters"], int)
             self.assertEqual(objectives_data["budgets"]["max_wall"], "2h")
 
+            # the done-condition must be typed: how it's verified, and by whom
+            self.assertIn("done", objectives_data)
+            self.assertEqual(objectives_data["done"]["verify"], "command")
+            self.assertEqual(objectives_data["done"]["check"], objectives_data["done_check"])
+            self.assertIn("reviewer_model", objectives_data["done"])
+
     def test_all_dialects_render_clean(self):
-        dialects = ["goal", "continuous", "yaml", "spec"]
+        dialects = ["goal", "continuous", "yaml", "spec", "hermes"]
         for dialect in dialects:
             with self.subTest(dialect=dialect):
                 with tempfile.TemporaryDirectory() as tmpdir:
@@ -155,6 +163,65 @@ class TestLoopWizard(unittest.TestCase):
             # no unrendered placeholders leaked into any scaffold file
             for p in expected:
                 self.assertNotIn("{{", p.read_text(encoding="utf-8"), f"unrendered placeholder in {p}")
+
+    def test_hermes_scaffold_emits_profile_distribution(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            answers_path = self._write_answers_json(self.valid_answers, tmpdir)
+            out = Path(tmpdir) / "out"
+            out.mkdir()
+
+            result = self._run_cli(["--from", str(answers_path), "--out", str(out),
+                                    "--dialect", "hermes", "--scaffold"])
+            self.assertEqual(result.returncode, 0, f"STDOUT: {result.stdout}\nSTDERR: {result.stderr}")
+
+            slug = "".join(c if c.isalnum() else "-" for c in self.valid_answers["goal"].lower())
+            while "--" in slug:
+                slug = slug.replace("--", "-")
+            slug = slug.strip("-")[:40] or "loop"
+
+            expected = [
+                out / "distribution.yaml",
+                out / "SOUL.md",
+                out / "config.yaml",
+                out / "skills" / f"{slug}-triage" / "SKILL.md",
+                out / "skills" / f"{slug}-review" / "SKILL.md",
+                out / "cron" / f"{slug}.json",
+                out / "README.md",
+            ]
+            for p in expected:
+                self.assertTrue(p.exists(), f"hermes scaffold missing: {p}")
+
+            # the cron job must be valid JSON with the review skill attached
+            cron = json.loads((out / "cron" / f"{slug}.json").read_text(encoding="utf-8"))
+            self.assertEqual(cron["name"], slug)
+            self.assertIn(f"{slug}-review", cron["skills"])
+            self.assertTrue(cron["enabled"])
+
+            # the review skill must be a separate skeptic that knows the verification type
+            review = (out / "skills" / f"{slug}-review" / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("ASSUME", review)
+            self.assertIn("REJECT", review)
+
+            # no unrendered placeholders anywhere in the distribution
+            for p in expected:
+                self.assertNotIn("{{", p.read_text(encoding="utf-8"), f"unrendered placeholder in {p}")
+
+    def test_template_flag_loads_pattern(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out = Path(tmpdir) / "out"
+            out.mkdir()
+            result = self._run_cli(["--template", "bug-hunt", "--out", str(out), "--dialect", "goal"])
+            self.assertEqual(result.returncode, 0, f"STDOUT: {result.stdout}\nSTDERR: {result.stderr}")
+            objectives = json.loads((out / "objectives.json").read_text(encoding="utf-8"))
+            self.assertIn("bug", objectives["goal"].lower())
+            self.assertEqual(objectives["done"]["verify"], "command")
+
+    def test_template_flag_rejects_unknown_pattern(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            result = self._run_cli(["--template", "does-not-exist", "--out", tmpdir])
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Available:", result.stderr)
+            self.assertIn("security-scan", result.stderr)
 
     def test_agent_lists_questions(self):
         result = self._run_cli(["--agent"])

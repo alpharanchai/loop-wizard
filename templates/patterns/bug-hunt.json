@@ -1,0 +1,18 @@
+{
+  "goal": "Reproduce the reported bug, fix the root cause, and prove the fix with before/after evidence",
+  "done_check": "a reproduction test exists that fails on the pre-fix code and passes on the post-fix code, and the full test suite is green",
+  "verify_type": "command",
+  "cadence": "goal",
+  "budget_max_iters": "25",
+  "budget_max_tokens": "0",
+  "budget_max_wall": "90",
+  "budget_on_exhaust": "park-and-report",
+  "may_touch": ["src/", "tests/"],
+  "read_only": ["docs/"],
+  "forbidden": ["deleting or skipping tests", "weakening assertions to make tests pass", "pushing to main"],
+  "human_gates": "the fix lands as a draft PR; a human merges",
+  "delegation_model": "self-reflect and decompose",
+  "delegation_subdelegate": "no",
+  "reviewer_model": "a different model family than the worker",
+  "memory_path": "state/bug-hunt.md"
+}

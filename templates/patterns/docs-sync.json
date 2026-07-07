@@ -1,0 +1,18 @@
+{
+  "goal": "Find drift between the documentation and the code, and update the docs to match reality",
+  "done_check": "every documented command, flag, and API in docs/ was executed or verified against the source, and DRIFT-REPORT.md lists each item found and fixed",
+  "verify_type": "judge",
+  "cadence": "cron",
+  "budget_max_iters": "20",
+  "budget_max_tokens": "0",
+  "budget_max_wall": "60",
+  "budget_on_exhaust": "park-and-report",
+  "may_touch": ["docs/", "DRIFT-REPORT.md"],
+  "read_only": ["src/", "tests/"],
+  "forbidden": ["changing code to match the docs", "documenting features that do not exist yet"],
+  "human_gates": "doc changes land as a draft PR; a human merges",
+  "delegation_model": "self-reflect and decompose",
+  "delegation_subdelegate": "no",
+  "reviewer_model": "a different model family than the worker",
+  "memory_path": "state/docs-sync.md"
+}

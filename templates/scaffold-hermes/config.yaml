@@ -1,0 +1,9 @@
+# Profile config — deliberately minimal. Hermes fills defaults for anything omitted,
+# and model/provider choices belong to the machine this installs on, not to this loop.
+# After `hermes profile install`, set your provider and model with `hermes configure`
+# (or edit this file per the hermes-agent configuration docs).
+#
+# One setting worth reviewing for an UNATTENDED loop: in the security section,
+# `cron_mode` controls what scheduled jobs do when they hit a dangerous-command
+# prompt — `deny` (default) blocks the command so the agent must find another path.
+# Keep `deny` unless you have a specific reason not to.

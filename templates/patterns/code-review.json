@@ -1,0 +1,18 @@
+{
+  "goal": "Review the current diff against the base branch and produce a severity-rated review grounded in the changed code",
+  "done_check": "REVIEW.md exists, every finding is tied to a file:line in the diff, carries a severity, and states a concrete failure scenario (inputs/state that trigger it)",
+  "verify_type": "judge",
+  "cadence": "event",
+  "budget_max_iters": "10",
+  "budget_max_tokens": "0",
+  "budget_max_wall": "30",
+  "budget_on_exhaust": "park-and-report",
+  "may_touch": ["REVIEW.md"],
+  "read_only": ["the entire repository", "the diff against the base branch"],
+  "forbidden": ["editing source files", "pushing", "merging", "approving the PR"],
+  "human_gates": "the review is advisory; a human decides what to act on",
+  "delegation_model": "self-reflect and decompose",
+  "delegation_subdelegate": "no",
+  "reviewer_model": "a different model family than the worker",
+  "memory_path": "state/code-review.md"
+}

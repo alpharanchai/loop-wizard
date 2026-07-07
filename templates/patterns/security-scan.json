@@ -1,0 +1,18 @@
+{
+  "goal": "Sweep the repository for exposed secrets, PII, and known-vulnerable dependencies, and write a triaged findings report",
+  "done_check": "SECURITY-FINDINGS.md exists, every finding carries a severity (critical/high/medium/low) and a file:line location, and no finding is left untriaged",
+  "verify_type": "command",
+  "cadence": "cron",
+  "budget_max_iters": "20",
+  "budget_max_tokens": "0",
+  "budget_max_wall": "60",
+  "budget_on_exhaust": "park-and-report",
+  "may_touch": ["SECURITY-FINDINGS.md"],
+  "read_only": ["the entire repository"],
+  "forbidden": ["modifying source files", "pasting secret VALUES into the report (report locations only)", "sending file contents anywhere off-machine", ".git/ internals"],
+  "human_gates": "the report is a draft for human review; no fixes are applied automatically",
+  "delegation_model": "self-reflect and decompose",
+  "delegation_subdelegate": "no",
+  "reviewer_model": "a different model family than the worker",
+  "memory_path": "state/security-scan.md"
+}
