@@ -1,0 +1,44 @@
+# Scheduling — hang the loop on a trigger, cap it, keep a human door (Move 5 of 5).
+# The most dangerous part is getting cron RIGHT: then the loop truly runs alone, and one bug
+# can spin all night. Caps turn open-ended risk into bounded risk — set them BEFORE the first
+# autonomous run, not after the first scary bill.
+name: compile-the-ranch-daily-digest-and-publi
+
+on:
+  schedule:
+    - cron: "0 6 * * *"     # change: YOUR timezone's 06:00 expressed in UTC
+  workflow_dispatch: {}      # manual trigger — use it for the 3 dry runs before going live
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45      # per-run cap (change)
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: run the loop (discovery -> handoff -> verify -> persist)
+        env:
+          MAX_ITERS: "1"   # 0 = unlimited (from your interview)
+          MAX_WALL: "20m"      # per-run wall-clock
+          DAILY_BUDGET_USD: "20"               # change: daily circuit-breaker
+          MAX_RETRIES: "3"                      # change: retry cap
+        run: |
+          your_agent --skill compile-the-ranch-daily-digest-and-publi-triage \
+            --goal "today's daily/YYYY-MM-DD.md exists AND its mp3 is in the RSS feed with today's pubDate" \
+            --max-retries "$MAX_RETRIES" \
+            --daily-budget-usd "$DAILY_BUDGET_USD"
+
+      - name: open PRs (NEVER auto-merge)
+        run: |
+          gh pr create --draft --base main \
+            --title "[loop] $(date +%F) compile-the-ranch-daily-digest-and-publi" \
+            --body-file ./state/compile-the-ranch-daily-digest-and-publi.md
+          # PRs open as drafts and are NEVER auto-merged here — on purpose.
+          # human approval required for: none (internal only)
+
+      - name: route uncertain to inbox
+        run: |
+          test -d ./inbox && ls ./inbox || echo "no inbox items waiting"

@@ -53,7 +53,7 @@ class TestLoopWizard(unittest.TestCase):
             answers["done_check"] = ""
             answers_path = self._write_answers_json(answers, tmpdir)
 
-            result = self._run_cli(["--from", str(answers_path), "--out", tmpdir, "--dialect", "claude-goal"])
+            result = self._run_cli(["--from", str(answers_path), "--out", tmpdir, "--dialect", "goal"])
             self.assertEqual(result.returncode, 2)
             self.assertIn("Refusing to emit", result.stderr)
 
@@ -63,7 +63,7 @@ class TestLoopWizard(unittest.TestCase):
             output_dir = Path(tmpdir) / "output"
             output_dir.mkdir()
 
-            result = self._run_cli(["--from", str(answers_path), "--out", str(output_dir), "--dialect", "claude-goal"])
+            result = self._run_cli(["--from", str(answers_path), "--out", str(output_dir), "--dialect", "goal"])
             self.assertEqual(result.returncode, 0, f"STDOUT: {result.stdout}\nSTDERR: {result.stderr}")
 
             objectives_path = output_dir / "objectives.json"
@@ -83,7 +83,7 @@ class TestLoopWizard(unittest.TestCase):
             self.assertEqual(objectives_data["budgets"]["max_wall"], "2h")
 
     def test_all_dialects_render_clean(self):
-        dialects = ["claude-goal", "claude-loop", "hermes-cron", "loop-spec"]
+        dialects = ["goal", "continuous", "yaml", "spec"]
         for dialect in dialects:
             with self.subTest(dialect=dialect):
                 with tempfile.TemporaryDirectory() as tmpdir:
@@ -103,6 +103,58 @@ class TestLoopWizard(unittest.TestCase):
                         content = f.read()
                         self.assertNotIn("{{", content, f"Placeholder '{{' found in {loop_file_name} for dialect {dialect}")
                         self.assertNotIn("}}", content, f"Placeholder '}}' found in {loop_file_name} for dialect {dialect}")
+
+    def test_scaffold_emits_full_six_capability_tree(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            answers_path = self._write_answers_json(self.valid_answers, tmpdir)
+            out = Path(tmpdir) / "out"
+            out.mkdir()
+
+            result = self._run_cli(["--from", str(answers_path), "--out", str(out),
+                                    "--dialect", "goal", "--scaffold"])
+            self.assertEqual(result.returncode, 0, f"STDOUT: {result.stdout}\nSTDERR: {result.stderr}")
+
+            # derive the slug the CLI would produce from the goal
+            slug = "".join(c if c.isalnum() else "-" for c in self.valid_answers["goal"].lower())
+            while "--" in slug:
+                slug = slug.replace("--", "-")
+            slug = slug.strip("-")[:40] or "loop"
+
+            expected = [
+                out / ".claude" / "skills" / f"{slug}-triage" / "SKILL.md",
+                out / "scripts" / "handoff.sh",
+                out / ".claude" / "agents" / "reviewer.md",
+                out / "state" / f"{slug}.md",
+                out / ".mcp" / "connectors.json",
+                out / ".github" / "workflows" / f"{slug}.yml",
+                out / "GOAL.md",
+                out / "CAPABILITIES.md",
+                out / "SCAFFOLD.md",
+            ]
+            for p in expected:
+                self.assertTrue(p.exists(), f"scaffold missing: {p}")
+
+            # the heaviest move: the evaluator must be a separate, skeptical agent
+            reviewer = (out / ".claude" / "agents" / "reviewer.md").read_text(encoding="utf-8")
+            self.assertIn("ASSUME", reviewer)
+            self.assertIn("SEPARATE", reviewer)
+
+            # discovery skill must carry an explicit Stop section
+            skill = (out / ".claude" / "skills" / f"{slug}-triage" / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("## Stop", skill)
+
+            # scheduling must be real cron with the human gate (never auto-merge)
+            wf = (out / ".github" / "workflows" / f"{slug}.yml").read_text(encoding="utf-8")
+            self.assertIn("cron:", wf)
+            self.assertNotIn("gh pr merge", wf)
+
+            # connectors must keep the human gate
+            connectors = json.loads((out / ".mcp" / "connectors.json").read_text(encoding="utf-8"))
+            self.assertFalse(connectors["on_pass"]["auto_merge"])
+
+            # no unrendered placeholders leaked into any scaffold file
+            for p in expected:
+                self.assertNotIn("{{", p.read_text(encoding="utf-8"), f"unrendered placeholder in {p}")
 
     def test_agent_lists_questions(self):
         result = self._run_cli(["--agent"])

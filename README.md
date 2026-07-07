@@ -1,91 +1,103 @@
-# Loop Wizard
+<div align="center">
 
-Loop Wizard is a Python CLI tool designed to generate robust, guard-railed agent loops from a concise 8-question interview. It helps you define clear objectives, set practical constraints, and establish sensible budgets for autonomous agents.
+![Merlin's Loop](assets/banner.png)
 
-## What it is
+**The universal loop engine.** Answer 8 questions → get a complete, guard-railed agent loop for *any* runtime — Claude, GPT, Gemini, a local model, or your own harness.
 
-The Loop Wizard takes your answers to a set of critical questions and outputs:
-*   **`objectives.json`**: A structured JSON file detailing your agent's goal, done-condition, constraints, budgets, and human gates.
-*   **`RUNBOOK.md`**: A markdown file outlining the operational plan for your agent.
-*   **`loop.<dialect>.md`** (or `.txt` for `loop-spec`): A ready-to-paste agent loop tailored to your chosen dialect (e.g., Claude Goal, Claude Loop, Hermes Cron, or a portable Loop Spec).
+[![license](https://img.shields.io/badge/license-MIT-3DF0FF?style=flat-square)](LICENSE)
+![python](https://img.shields.io/badge/CLI-Python%203-3DF0FF?style=flat-square)
+![deps](https://img.shields.io/badge/dependencies-zero-3DF0FF?style=flat-square)
+![web](https://img.shields.io/badge/web%20app-runs%20in%20your%20browser-FF8A3D?style=flat-square)
+![loop-engineering](https://img.shields.io/badge/implements-Loop%20Engineering-FF8A3D?style=flat-square)
 
-## Why it exists
+[**Try the live demo →**](https://alpharanchai.com/loop/) &nbsp;·&nbsp; [Quickstart](#quickstart) &nbsp;·&nbsp; [What it generates](#what-it-generates) &nbsp;·&nbsp; [The 5 diseases it prevents](#the-five-diseases-it-prevents)
 
-Hand-written agent loops often suffer from common pitfalls:
-*   **Undefined Done Conditions**: Agents can run indefinitely without a clear success metric.
-*   **Forgotten Budgets**: Resource consumption (iterations, tokens, wall-time) can spiral out of control.
-*   **Drift and Scope Creep**: Agents may deviate from their original intent without explicit guardrails.
-*   **Lack of Human Oversight**: Critical decisions might be made autonomously without necessary approvals.
+</div>
 
-Loop Wizard addresses these issues by systematically incorporating a "guardrail battery" into every generated loop:
+---
 
-*   **Checkable Done-Condition Refusal**: Ensures a concrete, verifiable done-condition is defined, refusing to proceed if it's empty.
-*   **Budgets with Park-and-Report**: Implements limits on iterations, tokens, and wall-time, with a defined action (e.g., "park and report") upon exhaustion.
-*   **Heartbeat & Watchdog**: (Implicit in generated loops) Encourages regular progress reporting and external monitoring.
-*   **Forbidden Actions**: Explicitly lists actions the agent must *never* take.
-*   **Approval Gates**: Defines points where human review or approval is required.
-*   **Grade-Last-Iteration Preamble**: Prompts the agent to self-assess its previous step before proceeding.
-*   **Anti-Drift Objectives Re-read**: Reminds the agent to periodically review its core objectives and constraints.
+> "You shouldn't be prompting coding agents anymore. You should be designing **loops** that prompt your agents." — the idea that started *Loop Engineering*.
 
-## Installation
+The hard part of a loop was never the prompt. It's the guardrails: a done-condition a machine can check, budgets that stop a runaway, a reviewer that isn't the author, memory that survives a context flush, and a human door you can't accidentally weld shut. **Merlin's Loop asks you 8 questions and writes all of it** — the prompt *and* the scaffold that makes it safe to run itself.
 
-Currently, Loop Wizard is run directly:
+Two ways to use it, same engine:
 
-```bash
-python3 loop_wizard.py
-```
+| | |
+|---|---|
+| **Web app** — zero install, runs entirely in your browser, nothing leaves the page | **CLI** — `loop_wizard.py`, no dependencies beyond Python 3 |
 
-(Future plans include `pipx` packaging for easier global installation.)
+<div align="center">
+<img src="assets/screenshot-loop.png" width="49%" alt="Single-loop mode: interview on the left, live-generated loop on the right"/>
+<img src="assets/screenshot-scaffold.png" width="49%" alt="Full-scaffold mode: the complete 6-capability file tree, downloadable as a zip"/>
+</div>
 
-## Usage
+## Quickstart
 
-### Interactive Mode (Default)
+**Web** — open [`web/index.html`](web/index.html) in any browser (or [the live demo](https://alpharanchai.com/loop/)). Answer the 8 questions, watch the loop build live, copy or download.
 
-Run without arguments to be guided through the 8-question interview:
+**CLI** — interview mode:
 
 ```bash
 python3 loop_wizard.py
 ```
 
-### From a JSON File
-
-Provide answers from a pre-filled JSON file:
+Non-interactive, straight to the full scaffold:
 
 ```bash
-python3 loop_wizard.py --from answers.json --dialect claude-goal --out loop-out/
+python3 loop_wizard.py --from answers.json --scaffold --out my-loop/
 ```
 
-### List Agent Questions
+## What it generates
 
-Get a JSON list of all questions the agent asks:
+Every run emits the **loop prompt** (in your chosen format), a machine-readable **`objectives.json`**, and an operator **`RUNBOOK.md`**. Add `--scaffold` (or flip the **Full scaffold** toggle in the web app) and you get a complete, runnable Loop-Engineering setup — the five moves, all six capabilities:
 
-```bash
-python3 loop_wizard.py --agent
-```
+| File | Move / capability | Prevents |
+|---|---|---|
+| `.claude/skills/<slug>-triage/SKILL.md` | **1 · Discovery** — the loop picks its own work | the *Blind Loop* |
+| `scripts/handoff.sh` | **2 · Handoff** — one git worktree per finding, capped parallelism | the *Tangled Loop* |
+| `.claude/agents/reviewer.md` | **3 · Verification** — a *separate*, default-skeptical evaluator | the *Nodding Loop* |
+| `state/<slug>.md` + `.mcp/connectors.json` | **4 · Persistence** — memory on disk; PASS → draft PR, REJECT → ticket | the *Amnesiac Loop* |
+| `.github/workflows/<slug>.yml` | **5 · Scheduling** — cron + three caps + a human gate | the *Manual Loop* |
+| `GOAL.md` · `CAPABILITIES.md` | run-to-condition stop · the 6-capability audit + the 4 debts | drift & runaway spend |
 
-### Arguments
+In the web app, **Download all (.zip)** hands you the whole tree in one click.
 
-*   `--from <answers.json>`: Path to a JSON file containing pre-filled answers.
-*   `--agent`: Output a JSON list of all questions the agent asks, then exit.
-*   `--dialect {claude-goal,claude-loop,hermes-cron,loop-spec}`: Specify the output format for the agent loop.
-*   `--out <dir>`: Directory to emit the generated files (objectives.json, RUNBOOK.md, loop.<dialect>).
+## Output formats
 
-## Prior Art & Credit
+Pick the shape that fits your runtime — the guardrails are identical across all four:
 
-Loop Wizard draws inspiration from and builds upon excellent work in the field of agent engineering:
+- **`goal`** — goal-oriented loop (Markdown), drop-in for any agent
+- **`continuous`** — continuous / scheduled loop (Markdown)
+- **`yaml`** — portable profile + a scheduler-agnostic run line
+- **`spec`** — portable Generate / Evaluate / Remember / Schedule specification
 
-*   **Looper by @KSimback**: A foundational concept for structured agent execution.
-*   **cobusgreyling/loop-engineering**: Insights into designing robust and reliable agent loops.
+## The one rule Merlin won't break
 
-The core shape of "Generate/Evaluate/Remember/Schedule" is a widely recognized pattern in autonomous agent design, and this tool aims to make its implementation more accessible and robust.
+**No loop without a checkable done-condition.** If you can't say how a machine verifies "finished," the wizard refuses to emit — because a loop with no stop condition doesn't stop. It's the single most important guardrail, and it's not optional.
+
+## The five diseases it prevents
+
+Loop Engineering names the ways a loop rots — Merlin bakes the antidote into every scaffold:
+
+1. **Blind Loop** — you still hand it the work every morning. *Fix: the loop's `SKILL.md` chooses its own work.*
+2. **Tangled Loop** — parallel agents collide in the same files. *Fix: one worktree per task.*
+3. **Nodding Loop** — the agent grades its own homework and always passes. *Fix: a separate, skeptical evaluator.*
+4. **Amnesiac Loop** — every run starts from zero. *Fix: state on disk, not context.*
+5. **Manual Loop** — beautiful loop, no trigger; a script you ran once. *Fix: cron + caps + a human door.*
+
+## Examples
+
+Real loops in [`examples/`](examples/) — pass any of them with `--from`:
+
+- [`examples/benchmark/`](examples/benchmark) — a local-vs-cloud benchmark + draft loop (`goal` format); approval gate and forbidden-actions carried through automatically
+- [`examples/daily-digest/`](examples/daily-digest) — a daily digest cron (`yaml` format) generated **with `--scaffold`**, so you can browse a complete 6-capability tree without running anything
+
+## Credits & prior art
+
+Merlin's Loop implements the **Loop Engineering** framework — the "5 moves, 6 capabilities, one door that says no" articulation of a practice named by Peter Steinberger, Boris Cherny, Addy Osmani, and mapped by Andrew Ng, with the adversarial-evaluator insight from Anthropic's Prithvi Rajasekaran. The portable Generate/Evaluate/Remember/Schedule shape follows **Looper** by @KSimback.
+
+Built by [Alpha Ranch](https://github.com/alpharanchai).
 
 ## License
 
-MIT License. See `LICENSE` for details.
-
-## Receipts — dogfooded on the Ranch's own loops
-The Wizard authored the Ranch's real loops (see `examples/`):
-- `answers-daily-digest.json` → the daily digest + podcast cron (hermes-cron dialect)
-- `answers-benchmark.json` → the local-vs-cloud benchmark + X-draft loop (claude-goal), with Craig's approval gate and forbidden-actions carried through automatically.
-
-Loops-as-code: reviewable, guard-railed, regenerable.
+MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,20 @@
+{
+  "_comment": "External connect (Move 4) — plug the loop into the outside world via MCP. A PASS auto-opens a draft PR; a REJECT auto-updates the ticket. auto_merge MUST stay false: the human gate is non-negotiable.",
+  "on_pass": {
+    "type": "mcp",
+    "on_event": "evaluator.verdict.PASS",
+    "action": "open_pr",
+    "branch": "fix/${slug}",
+    "draft": true,
+    "auto_merge": false
+  },
+  "on_reject": {
+    "type": "mcp",
+    "on_event": "evaluator.verdict.REJECT",
+    "action": "update_ticket",
+    "fields": {
+      "status": "Blocked",
+      "reason": "${verdict.reasons}"
+    }
+  }
+}

@@ -1,4 +1,6 @@
-# Portable Agent Loop Specification (Looper-Compatible)
+# Portable Agent Loop Specification
+
+> Universal, runtime-agnostic loop spec (Generate / Evaluate / Remember / Schedule). Implement these beats in any agent framework.
 
 ## Loop ID
 {{goal}} (Consider slugifying this for actual IDs)

@@ -1,7 +1,9 @@
-# Claude Goal-Oriented Agent Loop
+# Goal-Oriented Agent Loop
+
+> Universal loop spec — drop into any agent runtime (Claude, GPT, Gemini, a local model, or your own harness).
 
 ## Goal
-/goal {{goal}}
+{{goal}}
 
 ## Done Condition
 The agent considers its task complete when: {{done_check}}

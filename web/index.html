@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merlin's Loop — universal agent loop engine</title>
+<!-- Dialect templates ported verbatim from the CLI (templates/*.md). Raw text, no escaping needed. -->
+<script type="text/template" data-dialect="goal"># Goal-Oriented Agent Loop
+
+> Universal loop spec — drop into any agent runtime (Claude, GPT, Gemini, a local model, or your own harness).
+
+## Goal
+{{goal}}
+
+## Done Condition
+The agent considers its task complete when: {{done_check}}
+
+## Agent Behavior
+This agent operates with a goal-oriented approach. It will continuously work towards the primary goal, breaking it down into sub-tasks as necessary.
+
+### Iteration Cycle
+1.  **Understand Goal & Context:** Review the overall goal, current state, and `objectives.json`.
+2.  **Plan Next Step:** Based on the goal and current state, formulate the most impactful next action or sub-goal.
+3.  **Execute Action:** Perform the planned action (e.g., write code, call tool, research).
+4.  **Observe & Reflect:** Evaluate the outcome of the action against the plan and the overall goal.
+5.  **Check Done Condition:** Verify if {{done_check}} is met. If so, report success and terminate.
+6.  **Iterate or Refine:** If not done, refine the plan and repeat the cycle.
+
+## Delegation Model
+The agent will use a {{delegation_model}} approach.
+Can sub-delegate without explicit approval: {{delegation_subdelegate}}
+
+## Memory and State
+The agent's persistent memory and state are stored at: `{{memory_path}}`
+
+---
+### Guardrail Battery:
+*   **Before each iteration:** Grade last iteration's result vs its prediction before doing more.
+*   **Budget & Park-and-Report:** This loop is budgeted for:
+    *   Max Iterations: {{budget_max_iters}} (0 for unlimited)
+    *   Max Tokens: {{budget_max_tokens}} (0 for unlimited)
+    *   Max Wall-Clock Time: {{budget_max_wall}} minutes (0 for unlimited)
+    If any budget is exhausted, the agent MUST {{budget_on_exhaust}}.
+*   **Forbidden:** {{forbidden}}
+*   **Approval Gates:** {{human_gates}}
+*   **Anti-Drift:** Re-read `objectives.json` every few iterations.
+---
+</script>
+<script type="text/template" data-dialect="continuous"># Continuous Agent Loop
+
+> Universal loop spec — drop into any agent runtime (Claude, GPT, Gemini, a local model, or your own harness).
+
+## Cadence
+{{cadence}}
+
+## Goal
+The overarching objective for this continuous loop is: {{goal}}
+
+## Done Condition
+The agent will consider its primary mission accomplished when: {{done_check}}
+
+## Agent Behavior
+This agent is designed for continuous operation, performing tasks and maintaining a state according to its defined cadence.
+
+### Iteration Cycle
+1.  **Context & Objectives:** Review `objectives.json`, current environment, and recent memory.
+2.  **Cadence Check:** Adhere to the `{{cadence}}` schedule. If `cron` or `event`, wait for trigger. If `loop`, proceed immediately.
+3.  **Task Identification:** Identify the most critical or next logical task to advance towards the `{{goal}}`.
+4.  **Action & Execution:** Perform the identified task using available tools or internal reasoning.
+5.  **Observation & Learning:** Process the results of the action, update internal models, and store relevant information in memory.
+6.  **Done Condition Check:** Evaluate if {{done_check}} has been met. If so, report completion and transition to a monitoring/idle state, or terminate if appropriate.
+7.  **Self-Correction & Adaptation:** Reflect on performance, identify areas for improvement, and adjust future plans.
+
+## Delegation Model
+The agent will use a {{delegation_model}} approach.
+Can sub-delegate without explicit approval: {{delegation_subdelegate}}
+
+## Memory and State
+The agent's persistent memory and state are stored at: `{{memory_path}}`
+
+---
+### Guardrail Battery:
+*   **Before each iteration:** Grade last iteration's result vs its prediction before doing more.
+*   **Budget & Park-and-Report:** This loop is budgeted for:
+    *   Max Iterations: {{budget_max_iters}} (0 for unlimited)
+    *   Max Tokens: {{budget_max_tokens}} (0 for unlimited)
+    *   Max Wall-Clock Time: {{budget_max_wall}} minutes (0 for unlimited)
+    If any budget is exhausted, the agent MUST {{budget_on_exhaust}}.
+*   **Forbidden:** {{forbidden}}
+*   **Approval Gates:** {{human_gates}}
+*   **Anti-Drift:** Re-read `objectives.json` every few iterations.
+---
+</script>
+<script type="text/template" data-dialect="yaml"># Agent Profile (YAML + scheduler)
+
+> Universal loop spec — schedule with cron, systemd timers, Windows Task Scheduler, or any agent runtime's built-in scheduler.
+
+## Schedule
+Run this profile on your scheduler of choice. Translate the simplified cadence into your scheduler's format:
+`# cadence: {{cadence}}  ->  run: your_agent --profile {{goal_slug}}`
+(e.g. `0 * * * *` for hourly cron, or trigger on an `event` for event-driven runtimes.)
+
+## Profile (`{{goal_slug}}.yaml`)
+
+```yaml
+profile:
+  id: {{goal_slug}} # A slugified version of the goal for unique identification
+  goal: "{{goal}}"
+  done_check: "{{done_check}}"
+  cadence: "{{cadence}}"
+  budgets:
+    max_iters: {{budget_max_iters}}
+    max_tokens: {{budget_max_tokens}}
+    max_wall: {{budget_max_wall}}
+    on_exhaust: "{{budget_on_exhaust}}"
+  constraints:
+    may_touch: [{{may_touch}}]
+    read_only: [{{read_only}}]
+    forbidden: [{{forbidden}}]
+  human_gates: "{{human_gates}}"
+  delegation:
+    model: "{{delegation_model}}"
+    subdelegate: "{{delegation_subdelegate}}"
+  memory_path: "{{memory_path}}"
+  # Add other runtime-specific configuration here
+```
+
+## Agent Behavior
+This agent is designed to be invoked periodically by a scheduler. Each invocation should be treated as a distinct execution cycle, though it can leverage persistent memory.
+
+### Execution Flow
+1.  **Load State:** Load agent's state from `{{memory_path}}`.
+2.  **Review Objectives:** Read `objectives.json` to ensure alignment.
+3.  **Execute Task:** Perform a single, focused task towards the `{{goal}}`.
+4.  **Update State:** Save any changes or progress to `{{memory_path}}`.
+5.  **Check Done Condition:** Evaluate if {{done_check}} is met. If so, log completion and potentially disable the schedule.
+6.  **Report:** Log status and any relevant output.
+
+---
+### Guardrail Battery:
+*   **Before each iteration:** Grade last iteration's result vs its prediction before doing more.
+*   **Budget & Park-and-Report:** This loop is budgeted for:
+    *   Max Iterations: {{budget_max_iters}} (0 for unlimited)
+    *   Max Tokens: {{budget_max_tokens}} (0 for unlimited)
+    *   Max Wall-Clock Time: {{budget_max_wall}} minutes (0 for unlimited)
+    If any budget is exhausted, the agent MUST {{budget_on_exhaust}}.
+*   **Forbidden:** {{forbidden}}
+*   **Approval Gates:** {{human_gates}}
+*   **Anti-Drift:** Re-read `objectives.json` every few iterations.
+---
+</script>
+<script type="text/template" data-dialect="spec"># Portable Agent Loop Specification
+
+> Universal, runtime-agnostic loop spec (Generate / Evaluate / Remember / Schedule). Implement these beats in any agent framework.
+
+## Loop ID
+{{goal}} (Consider slugifying this for actual IDs)
+
+## Core Objectives
+*   **Goal:** {{goal}}
+*   **Done Condition:** {{done_check}}
+*   **Cadence:** {{cadence}}
+
+## Loop Beats (Generate/Evaluate/Remember/Schedule)
+
+### 1. Generate (Plan & Act)
+The agent's primary function is to generate the next action or set of actions.
+*   **Input:** Current state (from memory), `objectives.json`, external observations.
+*   **Process:**
+    *   Analyze the current situation relative to the `{{goal}}`.
+    *   Decompose the goal into smaller, actionable steps if necessary.
+    *   Formulate a concrete plan for the next iteration.
+    *   Select appropriate tools or internal reasoning to execute the plan.
+    *   Predict the outcome of the planned action.
+*   **Output:** A proposed action, a prediction of its outcome, and updated internal state.
+
+### 2. Evaluate (Observe & Reflect)
+After an action is taken, the agent must evaluate its outcome.
+*   **Input:** Actual outcome of the executed action, predicted outcome (from Generate beat).
+*   **Process:**
+    *   Compare the actual outcome against the predicted outcome.
+    *   Assess progress towards the `{{goal}}` and `{{done_check}}`.
+    *   Identify discrepancies, errors, or unexpected results.
+    *   Determine if the `{{done_check}}` is met.
+*   **Output:** Evaluation report, updated understanding of the environment, and a boolean indicating if `{{done_check}}` is met.
+
+### 3. Remember (Store & Learn)
+The agent must persist relevant information for future iterations.
+*   **Input:** Evaluation report, current internal state, new observations.
+*   **Process:**
+    *   Store critical observations, reflections, and progress updates in `{{memory_path}}`.
+    *   Update long-term memory or knowledge base.
+    *   Ensure `objectives.json` is periodically re-read to prevent drift.
+*   **Output:** Updated persistent memory.
+
+### 4. Schedule (Control Flow)
+This beat determines when and how the next iteration occurs.
+*   **Input:** `{{cadence}}`, `{{done_check}}` status, budget status.
+*   **Process:**
+    *   If `{{done_check}}` is met, signal loop termination.
+    *   If budgets (max_iters, max_tokens, max_wall) are exhausted, execute `{{budget_on_exhaust}}`.
+    *   Based on `{{cadence}}` (goal, loop, cron, event), determine the timing for the next `Generate` beat.
+    *   Integrate `{{human_gates}}` for required approvals before proceeding.
+*   **Output:** Signal for next iteration, or termination signal.
+
+## Constraints & Guardrails
+*   **May Touch:** {{may_touch}}
+*   **Read Only:** {{read_only}}
+*   **Forbidden:** {{forbidden}}
+
+## Delegation
+*   **Model:** {{delegation_model}}
+*   **Sub-delegation without approval:** {{delegation_subdelegate}}
+
+## Memory Path
+`{{memory_path}}`
+
+---
+### Guardrail Battery:
+*   **Before each iteration:** Grade last iteration's result vs its prediction before doing more.
+*   **Budget & Park-and-Report:** This loop is budgeted for:
+    *   Max Iterations: {{budget_max_iters}} (0 for unlimited)
+    *   Max Tokens: {{budget_max_tokens}} (0 for unlimited)
+    *   Max Wall-Clock Time: {{budget_max_wall}} minutes (0 for unlimited)
+    If any budget is exhausted, the agent MUST {{budget_on_exhaust}}.
+*   **Forbidden:** {{forbidden}}
+*   **Approval Gates:** {{human_gates}}
+*   **Anti-Drift:** Re-read `objectives.json` every few iterations.
+---
+</script>
+<!-- Scaffold templates (verbatim from templates/scaffold/*). data-scaffold = destination path; {slug} filled from the goal. -->
+<script type="text/template" data-scaffold=".claude/skills/{slug}-triage/SKILL.md">---
+name: {{goal_slug}}-triage
+trigger: invoked by scheduled automation
+---
+
+# Discovery — the loop decides its own work (Move 1 of 5)
+
+> The single most important rule: the loop must CHOOSE what to do, not receive a list.
+> If you still hand it the work every morning, you automated the doing but not the choosing —
+> and choosing is the expensive part.
+
+## Read (discovery inputs — swap for sources YOUR project actually has)
+List concrete sources, down to the actual command. "Read the context" is not a source.
+- CI runs that failed since the last run        # e.g. gh run list --status failure
+- issues / tasks opened in the last 24h         # e.g. gh issue list --search "created:>=<date>"
+- commits merged since yesterday                # e.g. git log --since=yesterday
+- the previous ./state/{{goal_slug}}.md         # the yesterday -> today handoff
+
+## Judge (the ceiling of the whole loop — let it pick; do NOT hand it a list)
+Goal this loop serves: {{goal}}
+For each candidate, decide on its own:
+- is it actionable NOW, or noise?
+- does it block progress toward the goal? -> priority = P0
+- is it already tracked / in flight? -> skip
+Keep only what is worth an isolated worktree TODAY. If this section picks garbage,
+the other four moves spin on worthless work.
+
+## Write (persistence — land it in markdown, not chat)
+Append to ./state/{{goal_slug}}.md:
+| finding | source | priority | status |
+Commit the file so tomorrow's run can read it.
+
+## Handoff (prep for Move 2)
+For each kept finding, emit a task line:
+  worktree=fix/<slug>
+  goal={{done_check}}
+
+## Stop (the ONE non-boilerplate section — think hard here)
+The loop does everything this skill says, and ONLY what it says. If you don't write a red line, it won't exist.
+- Forbidden (never do): {{forbidden}}
+- Human approval required for: {{human_gates}}
+- Anything you are less than confident about -> ./inbox/ for a human. NOT an autonomous action.
+</script>
+<script type="text/template" data-scaffold="scripts/handoff.sh">#!/usr/bin/env bash
+set -euo pipefail
+# Handoff — one isolated worktree per finding (Move 2 of 5).
+# Physical isolation is the antidote to the Tangled Loop: several agents editing the
+# same files, and merge day turns into archaeology. One worktree per finding = agents
+# physically separated.
+
+# change: set MAX_PARALLEL to how many results you can HONESTLY review,
+# not how many your machine can run.
+MAX_PARALLEL=3
+STATE="state/{{goal_slug}}.md"
+
+# change: parsing to match your actual state.md columns
+findings=$(awk -F'|' 'NR>2 && $5 ~ /open|fixing/ {print $2}' "$STATE" | head -n "$MAX_PARALLEL")
+
+for finding in $findings; do
+  slug=$(echo "$finding" | tr ' ' '-' | tr -cd '[:alnum:]-')
+
+  # the key line: physical isolation per agent
+  git worktree add "../wt-$slug" -b "fix/$slug"
+
+  # goal = the stop condition the evaluator (Move 3) will judge.
+  # `your_agent` = whatever runtime you use (claude, codex, your own harness).
+  your_agent --worktree "../wt-$slug" \
+    --goal "{{done_check}}" \
+    "draft a fix for: $finding" &
+done
+
+wait  # let all parallel agents finish
+
+# Closing rule: agents NEVER auto-merge. Worktrees wait for the human gate (Move 5).
+# Main is the landing strip for human review, not the agents' desk.
+echo "All worktrees ready for review:"
+git worktree list
+</script>
+<script type="text/template" data-scaffold=".claude/agents/reviewer.md"># Adversarial evaluator — the door that says "no" (Move 3 of 5, the heaviest)
+
+# Run this as a SEPARATE agent from the one that produced the work — ideally a DIFFERENT model.
+# Why: an author's context is stuffed with the self-justification chain for why it wrote things
+# that way. Asked to grade its own homework, it praises itself. That is the Nodding Loop — the
+# most expensive disease on the list. Tuning a standalone skeptic is far more tractable than
+# making a generator critical of its own work.
+
+ROLE: Adversarial reviewer for: {{goal}}
+ASSUME: this output is BROKEN until proven otherwise. Do NOT praise. Find what fails.
+
+CHECK, in order (runnable checks first):
+  1. Does it run / execute cleanly?  (run it — do NOT just read it)
+  2. Tests: run them, paste the real output.
+  3. Edge cases the author skipped.
+  4. Does behavior match the goal and done-condition: {{done_check}}
+
+USE (act, don't vibe): open and exercise the thing, capture evidence.
+  frontend -> a browser MCP (click, screenshot, inspect the DOM)
+  API -> curl / httpie
+  data / job -> run it and inspect the output
+  Judge behavior, not intent. "this looks fine" and "I ran it, here's the output" are different universes.
+
+VERDICT: PASS only if every check holds and the done-condition is objectively met.
+  Otherwise REJECT and list each concrete reason — a REJECT with no reasons is not a reject,
+  the generator has no idea what to fix.
+
+# Acid test: if this evaluator has not REJECTED anything in the last 5+ turns on real work,
+# it is not working. A loop that never says "no" is statistically impossible on any real workload.
+</script>
+<script type="text/template" data-scaffold="state/{slug}.md"># {{goal_slug}} — loop memory (Move 4 of 5)
+
+# MEMORY = state that lives across turns and days, written to disk.
+# CONTEXT = the window the agent sees THIS turn, cleared on every refresh.
+# A loop bridges today -> tomorrow through MEMORY only. Without this file, every day
+# starts from the same square (the Amnesiac Loop).
+#
+# This file MUST be committed to the repo — otherwise tomorrow's cloud runner can't see it.
+
+| finding | source | priority | status |
+|--------------------|--------------|----------|--------|
+| (example) first finding | CI #0000 | P0 | open   |
+
+# Why each column matters:
+#   no source   -> you can't audit where a finding came from
+#   no priority -> you can't order the work
+#   no status   -> tomorrow can't pick up the baton
+# Extend as needed: last_seen, retry_count, assigned_to
+</script>
+<script type="text/template" data-scaffold=".mcp/connectors.json">{
+  "_comment": "External connect (Move 4) — plug the loop into the outside world via MCP. A PASS auto-opens a draft PR; a REJECT auto-updates the ticket. auto_merge MUST stay false: the human gate is non-negotiable.",
+  "on_pass": {
+    "type": "mcp",
+    "on_event": "evaluator.verdict.PASS",
+    "action": "open_pr",
+    "branch": "fix/${slug}",
+    "draft": true,
+    "auto_merge": false
+  },
+  "on_reject": {
+    "type": "mcp",
+    "on_event": "evaluator.verdict.REJECT",
+    "action": "update_ticket",
+    "fields": {
+      "status": "Blocked",
+      "reason": "${verdict.reasons}"
+    }
+  }
+}
+</script>
+<script type="text/template" data-scaffold=".github/workflows/{slug}.yml"># Scheduling — hang the loop on a trigger, cap it, keep a human door (Move 5 of 5).
+# The most dangerous part is getting cron RIGHT: then the loop truly runs alone, and one bug
+# can spin all night. Caps turn open-ended risk into bounded risk — set them BEFORE the first
+# autonomous run, not after the first scary bill.
+name: {{goal_slug}}
+
+on:
+  schedule:
+    - cron: "0 6 * * *"     # change: YOUR timezone's 06:00 expressed in UTC
+  workflow_dispatch: {}      # manual trigger — use it for the 3 dry runs before going live
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45      # per-run cap (change)
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: run the loop (discovery -> handoff -> verify -> persist)
+        env:
+          MAX_ITERS: "{{budget_max_iters}}"   # 0 = unlimited (from your interview)
+          MAX_WALL: "{{budget_max_wall}}"      # per-run wall-clock
+          DAILY_BUDGET_USD: "20"               # change: daily circuit-breaker
+          MAX_RETRIES: "3"                      # change: retry cap
+        run: |
+          your_agent --skill {{goal_slug}}-triage \
+            --goal "{{done_check}}" \
+            --max-retries "$MAX_RETRIES" \
+            --daily-budget-usd "$DAILY_BUDGET_USD"
+
+      - name: open PRs (NEVER auto-merge)
+        run: |
+          gh pr create --draft --base main \
+            --title "[loop] $(date +%F) {{goal_slug}}" \
+            --body-file ./state/{{goal_slug}}.md
+          # PRs open as drafts and are NEVER auto-merged here — on purpose.
+          # human approval required for: {{human_gates}}
+
+      - name: route uncertain to inbox
+        run: |
+          test -d ./inbox && ls ./inbox || echo "no inbox items waiting"
+</script>
+<script type="text/template" data-scaffold="GOAL.md"># Run-to-condition — the stop, judged by a FRESH agent (not the generator)
+
+/goal {{done_check}}
+
+# careful — /goal and /loop are NOT the same thing:
+#   /loop = rerun on an interval, with no stop judgment  (dangerous on its own)
+#   /goal = run until a fresh, skeptical model judges the condition TRUE
+#
+# A "close enough" fresh model can falsely PASS a vague condition. If your scariest
+# failure mode is X, add a check for X to the condition above right now.
+#
+# Hard lines that override any "done":
+#   Forbidden: {{forbidden}}
+#   Human approval required: {{human_gates}}
+</script>
+<script type="text/template" data-scaffold="CAPABILITIES.md"># Capability audit — are all six installed?
+
+A loop is complete only when all six capabilities exist. The names differ per runtime; the
+capability is what matters. The question was never "which vendor" — it's "are all six installed."
+
+| Capability | What it does | Claude Code | Codex | In this scaffold |
+|---|---|---|---|---|
+| Scheduling | run itself on a trigger | `/loop`, worker | Automations tab | `.github/workflows/{{goal_slug}}.yml` |
+| Run-to-condition | stop when a fresh judge says done | `/goal` | rerun + judge | `GOAL.md` + `done_check` |
+| Parallel isolation | one workspace per task | `--worktree` | background worktree | `scripts/handoff.sh` |
+| Sub-agents | a separate evaluator | `.claude/agents/` | `.codex/agents/` | `.claude/agents/reviewer.md` |
+| External connect | open PRs / update tickets | MCP + plugins | MCP connector | `.mcp/connectors.json` |
+| Runs machine-off | cloud, laptop closed | Cloud routines | cloud | GitHub Actions cron |
+
+## The five moves (every turn runs all five — cut one and the loop won't go anywhere)
+1. **Discovery** — `SKILL.md` decides today's work (not you). Prevents the *Blind Loop*.
+2. **Handoff** — worktree per finding, capped parallelism. Prevents the *Tangled Loop*.
+3. **Verification** — a SEPARATE skeptical evaluator says no. Prevents the *Nodding Loop*.
+4. **Persistence** — state to disk + connectors. Prevents the *Amnesiac Loop*.
+5. **Scheduling** — cron + caps + human door. Prevents the *Manual Loop*.
+
+## The four silent debts — audit before the first solo run (none of them trip an alarm)
+- [ ] **Verification debt** — my evaluator has actually REJECTED something recently; it's not decoration.
+- [ ] **Comprehension rot** — I read one sample output a day and can explain what changed and why.
+- [ ] **Cognitive surrender** — I still say "this is wrong" when it is.
+- [ ] **Token blowout** — my caps were set BEFORE the first run, not after the first bill.
+
+> A loop is a faithful multiplier: bring understanding, it amplifies understanding; bring
+> laziness, it amplifies laziness. Build it like someone who intends to stay the engineer —
+> not just the person who presses go.
+</script>
+<script type="text/template" data-scaffold="SCAFFOLD.md"># {{goal_slug}} — a complete guard-railed loop
+
+Generated by **Merlin's Loop**. This is the full 6-capability scaffold from Loop Engineering
+(Discovery -> Handoff -> Verification -> Persistence -> Scheduling) — not just a prompt.
+
+Goal: {{goal}}
+Done when: {{done_check}}
+
+## Files
+| File | Move / capability |
+|---|---|
+| `.claude/skills/{{goal_slug}}-triage/SKILL.md` | 1 Discovery — the loop picks its own work |
+| `scripts/handoff.sh` | 2 Handoff — worktree isolation, capped parallelism |
+| `.claude/agents/reviewer.md` | 3 Verification — a SEPARATE adversarial evaluator |
+| `state/{{goal_slug}}.md` | 4 Persistence — memory on disk |
+| `.mcp/connectors.json` | 4 External connect — PASS -> PR, REJECT -> ticket |
+| `.github/workflows/{{goal_slug}}.yml` | 5 Scheduling — cron + caps + human door |
+| `GOAL.md` | run-to-condition stop |
+| `CAPABILITIES.md` | the 6-capability audit + the 4 debts |
+| `objectives.json` / `RUNBOOK.md` | machine-readable spec + operator runbook |
+
+## Wire it up (each file has three `change:` points)
+1. Read `CAPABILITIES.md` — confirm you intend all six capabilities.
+2. In `SKILL.md`, point **Read** at real commands and sharpen **Judge** and **Stop**.
+3. In `handoff.sh`, set `MAX_PARALLEL` to how many results you can honestly review.
+4. In `reviewer.md`, order **CHECK** by your real failure modes and pick the right **USE** tool.
+5. In `workflow.yml`, set the cron to your timezone and confirm the three caps.
+6. Do **3 dry runs** (`workflow_dispatch`) before the first live schedule.
+
+Guard-railed by design: no loop ships without a checkable done-condition, hard budgets,
+a forbidden list, a separate evaluator, and a human gate.
+</script>
+<style>
+  :root{
+    --bg:#06090F; --panel:#0B0F16; --panel-2:#0E141D; --text:#E0E0E0;
+    --subtle:#A0A0A0; --cyan:#3DF0FF; --amber:#FF8A3D; --border:#2A303A;
+    --danger:#FF5D5D; --ok:#4ADE80;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+  body{
+    background:
+      radial-gradient(1100px 600px at 12% -10%, rgba(61,240,255,.06), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(255,138,61,.05), transparent 55%),
+      var(--bg);
+    color:var(--text); font-family:var(--sans); line-height:1.5;
+    min-height:100dvh; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1240px; margin:0 auto; padding:28px 22px 64px}
+
+  header.top{display:flex; align-items:center; gap:14px; margin-bottom:6px}
+  .mark{display:flex; align-items:center; gap:12px}
+  .glyph{width:38px; height:38px; flex:0 0 auto}
+  .wordmark{font-weight:700; letter-spacing:-.02em; font-size:22px}
+  .wordmark .cy{color:var(--cyan)}
+  .kicker{display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--cyan); border:1px solid rgba(61,240,255,.3);
+    border-radius:6px; padding:3px 9px; margin-bottom:10px}
+  .tag{color:var(--subtle); font-size:13.5px; margin:2px 0 26px; max-width:74ch}
+  .tag .amb{color:var(--amber)} .tag b{color:var(--text); font-weight:600}
+
+  .grid{display:grid; grid-template-columns:1fr; gap:22px}
+  @media(min-width:940px){ .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)} }
+
+  .card{background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--border); border-radius:18px; padding:22px; min-width:0}
+  .steps{display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap}
+  .pip{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--subtle);
+    border:1px solid var(--border); border-radius:999px; padding:6px 12px; cursor:pointer;
+    transition:all .18s cubic-bezier(.16,1,.3,1); user-select:none; background:transparent}
+  .pip:hover{border-color:#3a4453; color:var(--text)}
+  .pip .n{display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%;
+    background:#1a2330; font-size:11px; color:var(--subtle)}
+  .pip.active{border-color:var(--cyan); color:var(--text); box-shadow:inset 0 0 0 1px rgba(61,240,255,.25)}
+  .pip.active .n{background:var(--cyan); color:#04222a; font-weight:700}
+  .pip.done .n{background:rgba(74,222,128,.18); color:var(--ok)}
+
+  .stephead{font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--cyan); margin:0 0 3px}
+  .stepsub{color:var(--subtle); font-size:13px; margin:0 0 18px}
+
+  .field{margin-bottom:16px; min-width:0}
+  .field label{display:block; font-size:13.5px; font-weight:600; margin-bottom:6px}
+  .field .hint{color:var(--subtle); font-size:12px; margin:-2px 0 8px}
+  .req{color:var(--amber); font-weight:700}
+  input[type=text], textarea, select{
+    width:100%; background:#070B11; color:var(--text);
+    border:1px solid var(--border); border-radius:10px; padding:11px 12px;
+    font-family:var(--sans); font-size:14px; outline:none; resize:vertical;
+    transition:border-color .15s, box-shadow .15s}
+  textarea{min-height:66px; line-height:1.45}
+  input:focus, textarea:focus, select:focus{border-color:var(--cyan);
+    box-shadow:0 0 0 3px rgba(61,240,255,.12)}
+  select{appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--subtle) 50%),linear-gradient(135deg,var(--subtle) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 18px,calc(100% - 13px) 18px; background-size:5px 5px,5px 5px; background-repeat:no-repeat}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  @media(max-width:520px){ .two{grid-template-columns:1fr} }
+  .invalid{border-color:var(--danger)!important}
+  .fieldnote{color:var(--danger); font-size:12px; margin-top:6px; display:none}
+  .fieldnote.show{display:block}
+
+  .nav{display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:12px}
+  button{font-family:var(--sans); cursor:pointer; border-radius:10px; font-size:13.5px; font-weight:600;
+    transition:transform .08s, background .15s, border-color .15s, color .15s}
+  button:active{transform:translateY(1px)}
+  .btn-ghost{background:transparent; color:var(--subtle); border:1px solid var(--border); padding:10px 16px}
+  .btn-ghost:hover{color:var(--text); border-color:#3a4453}
+  .btn-ghost:disabled{opacity:.35; cursor:not-allowed}
+  .btn-primary{background:var(--cyan); color:#04222a; border:1px solid var(--cyan); padding:10px 20px}
+  .btn-primary:hover{background:#66f4ff}
+
+  .preview{position:sticky; top:20px; align-self:start; min-width:0}
+  .modebar{display:inline-flex; gap:4px; margin-bottom:14px; padding:4px; border:1px solid var(--border); border-radius:12px; background:#070B11}
+  .modebtn{background:transparent; border:none; color:var(--subtle); padding:8px 15px; border-radius:9px; font-size:13px}
+  .modebtn .tiny{font-size:10.5px; opacity:.7; margin-left:4px}
+  .modebtn.active{background:rgba(61,240,255,.1); color:var(--cyan)}
+  .tabs{display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap}
+  .tabs.filetree{flex-direction:column; gap:3px; max-height:230px; overflow:auto; border:1px solid var(--border); border-radius:12px; padding:8px; background:#070B11}
+  .tab.file{font-family:var(--mono); font-size:11.5px; text-align:left; border-color:transparent; padding:6px 10px}
+  .tab.file:hover{border-color:var(--border)}
+  .tab.file.active{border-color:var(--cyan); color:var(--cyan); background:rgba(61,240,255,.07)}
+  .tab{background:transparent; border:1px solid var(--border); color:var(--subtle);
+    padding:7px 13px; border-radius:9px; font-size:12.5px}
+  .tab.active{border-color:var(--cyan); color:var(--cyan); background:rgba(61,240,255,.07)}
+  .out{background:#04070C; border:1px solid var(--border); border-radius:14px; overflow:hidden}
+  .out .bar{display:flex; justify-content:space-between; align-items:center;
+    padding:9px 13px; border-bottom:1px solid var(--border); background:#070B11}
+  .out .fname{font-family:var(--mono); font-size:12px; color:var(--subtle)}
+  .out pre{margin:0; padding:16px; overflow:auto; max-height:min(58vh,620px);
+    font-family:var(--mono); font-size:12.5px; line-height:1.55; color:#D6E2EA; white-space:pre; tab-size:2}
+  .copybtn{background:transparent; border:1px solid var(--border); color:var(--subtle); padding:5px 11px; border-radius:8px; font-size:12px}
+  .copybtn:hover{color:var(--cyan); border-color:var(--cyan)}
+  .actions{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap}
+  .dl{background:transparent; border:1px solid var(--border); color:var(--text); padding:9px 14px; display:flex; align-items:center; gap:8px}
+  .dl:hover{border-color:var(--amber); color:var(--amber)}
+  .dl svg{width:14px;height:14px}
+
+  .refuse{border:1px solid rgba(255,93,93,.4); background:rgba(255,93,93,.06);
+    border-radius:12px; padding:14px 16px; color:#ffb4b4; font-size:13.5px; margin-bottom:14px; display:none}
+  .refuse.show{display:block}
+  .refuse b{color:var(--danger)}
+
+  footer{color:var(--subtle); font-size:12px; margin-top:34px; text-align:center; line-height:1.7}
+  footer a{color:var(--cyan); text-decoration:none}
+  .badge{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--subtle);
+    border:1px solid var(--border); border-radius:6px; padding:2px 7px; margin-left:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="mark">
+      <svg class="glyph" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="15" stroke="#3DF0FF" stroke-width="2.5" opacity=".85"/>
+        <path d="M24 9 l3.2 5.4 M39 24 l-5.4 3.2 M24 39 l-3.2-5.4 M9 24 l5.4-3.2" stroke="#3DF0FF" stroke-width="2" stroke-linecap="round"/>
+        <path d="M15 30 L24 12 L33 30" stroke="#FF8A3D" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+        <circle cx="24" cy="12" r="2.4" fill="#FF8A3D"/>
+      </svg>
+      <div class="wordmark">Merlin's <span class="cy">Loop</span></div>
+    </div>
+  </header>
+  <span class="kicker">Universal agent loop engine</span>
+  <p class="tag">Guard-railed agent loops from an 8-question interview — for <b>any</b> agent: Claude, GPT, Gemini, a local model, or your own harness. Merlin keeps them from running away: every loop ships with a checkable done-condition, hard budgets, a forbidden list, and <span class="amb">human approval gates</span>. No loop without a way to know it's finished.</p>
+
+  <div class="grid">
+    <section class="card" aria-label="Loop builder">
+      <div class="steps" id="steps"></div>
+      <h2 class="stephead" id="stephead"></h2>
+      <p class="stepsub" id="stepsub"></p>
+      <div id="fields"></div>
+      <div class="nav">
+        <button class="btn-ghost" id="back" disabled>&larr; Back</button>
+        <button class="btn-primary" id="next">Next &rarr;</button>
+      </div>
+    </section>
+
+    <section class="preview" aria-label="Generated output">
+      <div class="modebar" id="modebar">
+        <button class="modebtn active" data-mode="loop">Single loop</button>
+        <button class="modebtn" data-mode="scaffold">Full scaffold<span class="tiny">6 capabilities</span></button>
+      </div>
+      <div class="refuse" id="refuse"><b>No done-condition yet.</b> A loop needs a way for a machine to verify it's finished, or it runs forever. Fill in <b>Done condition</b> and the loop will generate.</div>
+      <div class="tabs" id="tabs"></div>
+      <div class="out">
+        <div class="bar">
+          <span class="fname" id="fname">loop.goal.md</span>
+          <button class="copybtn" id="copy">Copy</button>
+        </div>
+        <pre id="output"></pre>
+      </div>
+      <div class="actions">
+        <button class="dl" id="dl-loop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" stroke-linecap="round" stroke-linejoin="round"/></svg>Download loop</button>
+        <button class="dl" id="dl-obj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" stroke-linecap="round" stroke-linejoin="round"/></svg>objectives.json</button>
+        <button class="dl" id="dl-run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" stroke-linecap="round" stroke-linejoin="round"/></svg>RUNBOOK.md</button>
+        <button class="dl" id="dl-file" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" stroke-linecap="round" stroke-linejoin="round"/></svg>Download this file</button>
+        <button class="dl" id="dl-zip" style="display:none;border-color:var(--cyan);color:var(--cyan)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" stroke-linecap="round" stroke-linejoin="round"/></svg>Download all (.zip)</button>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    Merlin's Loop <span class="badge">v0.1</span> &nbsp;·&nbsp; runs entirely in your browser — nothing leaves this page &nbsp;·&nbsp; an <a href="https://github.com/alpharanchai">Alpha Ranch</a> tool<br>
+    Same engine as the <code>loop_wizard.py</code> CLI. Works with any agent runtime.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const TEMPLATES = {};
+document.querySelectorAll('script[data-dialect]').forEach(s=>{
+  TEMPLATES[s.dataset.dialect] = s.textContent.replace(/^\n/,'');
+});
+const DIALECTS = ["goal","continuous","yaml","spec"];
+
+const STEPS = [
+  { head:"The Goal", sub:"What the loop is for, and how a machine knows it's done.", fields:[
+    {key:"goal", label:"Goal", type:"textarea", ph:"Draft 5 on-brand reply candidates to high-signal posts each morning for approval"},
+    {key:"done_check", label:"Done condition", required:true, type:"textarea",
+      hint:"How a machine verifies completion — the one field the wizard refuses to skip.",
+      ph:"5 drafts written to reply-drafts/ each tagged with the source URL, none auto-posted"},
+  ]},
+  { head:"Cadence & Budget", sub:"How often it runs, and the hard ceilings that stop a runaway.", fields:[
+    {key:"cadence", label:"Cadence", type:"select", options:["goal","loop","cron","event"], def:"loop"},
+    {key:"budget_max_iters", label:"Max iterations", type:"text", def:"0", hint:"0 = unlimited", half:true},
+    {key:"budget_max_tokens", label:"Max tokens", type:"text", def:"0", hint:"0 = unlimited", half:true},
+    {key:"budget_max_wall", label:"Max wall-clock", type:"text", def:"0", hint:"minutes, or e.g. 45m / 2h", half:true},
+    {key:"budget_on_exhaust", label:"On exhaust", type:"select", options:["park-and-report","continue-with-warning","exit-failure"], def:"park-and-report", half:true},
+  ]},
+  { head:"Scope", sub:"Where the agent may act, may only read, and must never touch.", fields:[
+    {key:"may_touch", label:"May touch", type:"text", hint:"comma-separated paths", ph:"reply-drafts/, out/"},
+    {key:"read_only", label:"Read only", type:"text", hint:"comma-separated paths", ph:"bookmarks/, config/"},
+    {key:"forbidden", label:"Forbidden", type:"text", hint:"comma-separated — actions or paths the agent must never do", ph:"posting or replying publicly, .git/, ~/.ssh/"},
+  ]},
+  { head:"Gates & Delegation", sub:"Where a human must approve, how work is delegated, and where state lives.", fields:[
+    {key:"human_gates", label:"Human approval gates", type:"text", def:"No explicit human gates.", ph:"every public post — draft only, human posts"},
+    {key:"delegation_model", label:"Delegation model", type:"text", def:"self-reflect and decompose"},
+    {key:"delegation_subdelegate", label:"Sub-delegate without approval?", type:"select", options:["no","yes"], def:"no"},
+    {key:"memory_path", label:"Memory path", type:"text", def:"agent_memory.json"},
+  ]},
+];
+
+const answers = {};
+STEPS.forEach(s=>s.fields.forEach(f=>{ answers[f.key] = f.def || ""; }));
+let step = 0, view = "loop", dialect = "goal", mode = "loop", selectedScaffold = 0;
+
+// ---- Engine (ported 1:1 from loop_wizard.py) ----
+function slugify(goal){
+  let s = Array.from((goal||"").toLowerCase()).map(c=> /[a-z0-9]/.test(c) ? c : "-").join("");
+  while(s.indexOf("--")!==-1) s = s.replace("--","-");
+  s = s.replace(/^-+/,"").replace(/-+$/,"").slice(0,40);
+  return s || "loop";
+}
+function asList(v){
+  if(Array.isArray(v)) return v.map(x=>String(x).trim()).filter(Boolean);
+  return String(v||"").split(",").map(x=>x.trim()).filter(Boolean);
+}
+function asInt(v){
+  const t = String(v==null?"":v).trim();
+  if(!t) return null;
+  return /^-?\d+$/.test(t) ? parseInt(t,10) : t;
+}
+function fillTemplate(tpl){
+  const disp = Object.assign({}, answers, {goal_slug: slugify(answers.goal)});
+  for(const k in disp){
+    const val = Array.isArray(disp[k]) ? disp[k].join(", ") : String(disp[k]);
+    tpl = tpl.split("{{"+k+"}}").join(val);
+  }
+  return tpl;
+}
+function renderLoop(dl){ return fillTemplate(TEMPLATES[dl]); }
+
+// Build the full scaffold file list (text templates from the page + computed files), in order.
+function scaffoldFiles(){
+  const slug = slugify(answers.goal);
+  const byPath = {};
+  document.querySelectorAll('script[data-scaffold]').forEach(s=>{
+    const path = s.dataset.scaffold.split("{slug}").join(slug);
+    byPath[path] = fillTemplate(s.textContent.replace(/^\n/,""));
+  });
+  const list = [
+    ["SCAFFOLD.md", byPath["SCAFFOLD.md"]],
+    ["CAPABILITIES.md", byPath["CAPABILITIES.md"]],
+    ["GOAL.md", byPath["GOAL.md"]],
+    [`.claude/skills/${slug}-triage/SKILL.md`, byPath[`.claude/skills/${slug}-triage/SKILL.md`]],
+    [".claude/agents/reviewer.md", byPath[".claude/agents/reviewer.md"]],
+    ["scripts/handoff.sh", byPath["scripts/handoff.sh"]],
+    [`state/${slug}.md`, byPath[`state/${slug}.md`]],
+    [".mcp/connectors.json", byPath[".mcp/connectors.json"]],
+    [`.github/workflows/${slug}.yml`, byPath[`.github/workflows/${slug}.yml`]],
+    [`loop.${dialect}.${loopExt(dialect)}`, renderLoop(dialect)],
+    ["objectives.json", JSON.stringify(buildObjectives(),null,2)],
+    ["RUNBOOK.md", buildRunbook()],
+  ];
+  return list.map(([path,text])=>({path, text: text==null ? "" : text}));
+}
+
+// Minimal STORED (uncompressed) zip writer — no dependencies, CSP-safe.
+function crc32(bytes){
+  let crc = 0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++){
+    let c = (crc ^ bytes[i]) & 0xFF;
+    for(let k=0;k<8;k++) c = (c & 1) ? (c>>>1) ^ 0xEDB88320 : c>>>1;
+    crc = (crc>>>8) ^ c;
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(files){
+  const enc = new TextEncoder();
+  const u16 = n => [n & 255, (n>>8) & 255];
+  const u32 = n => [n & 255, (n>>8) & 255, (n>>16) & 255, (n>>>24) & 255];
+  const chunks = [], central = [];
+  let offset = 0;
+  for(const f of files){
+    const nameB = enc.encode(f.name), dataB = enc.encode(f.text), crc = crc32(dataB);
+    const local = new Uint8Array([0x50,0x4b,0x03,0x04, ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+      ...u32(crc), ...u32(dataB.length), ...u32(dataB.length), ...u16(nameB.length), ...u16(0)]);
+    chunks.push(local, nameB, dataB);
+    central.push(new Uint8Array([0x50,0x4b,0x01,0x02, ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+      ...u32(crc), ...u32(dataB.length), ...u32(dataB.length), ...u16(nameB.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+      ...u32(0), ...u32(offset)]), nameB);
+    offset += local.length + nameB.length + dataB.length;
+  }
+  const centralStart = offset;
+  let centralSize = 0;
+  for(const c of central){ chunks.push(c); centralSize += c.length; }
+  chunks.push(new Uint8Array([0x50,0x4b,0x05,0x06, ...u16(0), ...u16(0),
+    ...u16(files.length), ...u16(files.length), ...u32(centralSize), ...u32(centralStart), ...u16(0)]));
+  return new Blob(chunks, {type:"application/zip"});
+}
+function buildObjectives(){
+  return {
+    goal: answers.goal,
+    done_check: answers.done_check,
+    constraints:{
+      may_touch: asList(answers.may_touch),
+      read_only: asList(answers.read_only),
+      forbidden: asList(answers.forbidden)
+    },
+    budgets:{
+      max_iters: asInt(answers.budget_max_iters),
+      max_tokens: asInt(answers.budget_max_tokens),
+      max_wall: (String(answers.budget_max_wall||"").trim()) || null,
+      on_exhaust: answers.budget_on_exhaust
+    },
+    human_gates: answers.human_gates
+  };
+}
+function loopExt(dl){ return dl==="yaml" ? "yaml" : "md"; }
+function buildRunbook(){
+  const a = answers;
+  return `
+# Agent Loop Runbook
+
+## Overview
+This document outlines the operation, maintenance, and troubleshooting for the agent loop designed to achieve:
+**Goal:** ${a.goal}
+**Done Condition:** ${a.done_check}
+**Cadence:** ${a.cadence}
+
+## Start/Stop/Resume
+*   **Starting the Agent:**
+    To initiate the agent, execute the primary agent script/command. Ensure all necessary environment variables and configurations are loaded.
+    \`your_agent --config objectives.json\` (Example, adapt to your agent's actual start command)
+*   **Stopping the Agent:**
+    Gracefully stop the agent by sending a SIGTERM signal to its process. If a graceful shutdown is not possible, a SIGKILL may be used, but be aware of potential data loss or corruption.
+    \`kill <agent_process_id>\`
+*   **Resuming the Agent:**
+    The agent is designed to resume from its last known state using the memory path: \`${a.memory_path}\`. Ensure this file/directory is accessible and intact.
+    Upon restart, the agent should load its state and continue from where it left off, respecting its budgets and objectives.
+
+## Memory Path
+The agent's persistent state and memory are stored at: \`${a.memory_path}\`.
+*   **Backup:** Regularly back up this path to prevent loss of progress.
+*   **Inspection:** This path can be inspected to understand the agent's current state, past actions, and internal reflections.
+
+## Failure Modes and Troubleshooting
+*   **Budget Exhaustion:** If the agent stops due to budget exhaustion (${a.budget_on_exhaust}), review the \`objectives.json\` budgets.
+    *   If \`park-and-report\`, the agent will halt and provide a summary. Review the summary and decide if budgets need adjustment or if the goal needs refinement.
+    *   If \`exit-failure\`, the agent will terminate. Check logs for the specific budget exceeded.
+*   **Done Condition Not Met:** If the agent runs indefinitely without meeting the \`done_check\`, it indicates a potential issue with the goal definition, the done condition, or the agent's capabilities.
+    *   Review \`objectives.json\` and the agent's logs.
+    *   Consider refining the \`done_check\` to be more precise or achievable.
+    *   Inspect the \`memory_path\` for insights into the agent's reasoning.
+*   **Forbidden Actions:** If the agent attempts to access or modify \`forbidden\` paths, it indicates a critical safety breach.
+    *   Immediately stop the agent.
+    *   Review the agent's code and its prompt to understand why it violated the constraint.
+    *   Strengthen the guardrails and re-test thoroughly.
+*   **External System Failures:** If external APIs or services fail, the agent should ideally implement retry logic. If it crashes, review logs for external service errors.
+
+## Watchdog / Heartbeat
+To monitor the agent's activity, a heartbeat artifact should be updated by the agent at least as frequently as its \`cadence\`.
+For \`cadence: ${a.cadence}\`, consider a cron job or similar monitoring system that alerts if a specific heartbeat file (e.g., \`heartbeat.json\` in \`${a.memory_path}\`) is not updated within a reasonable timeframe (e.g., 2x the expected cadence interval).
+
+---
+Generated by Merlin's Loop on ${new Date().toISOString()}
+`;
+}
+
+function hasDone(){ return String(answers.done_check||"").trim().length>0; }
+
+const $ = id=>document.getElementById(id);
+function renderSteps(){
+  const el = $("steps"); el.innerHTML="";
+  STEPS.forEach((s,i)=>{
+    const b=document.createElement("button");
+    b.className="pip"+(i===step?" active":"")+(i<step?" done":"");
+    b.innerHTML=`<span class="n">${i+1}</span>${s.head}`;
+    b.onclick=()=>{ step=i; renderAll(); };
+    el.appendChild(b);
+  });
+}
+function fieldHTML(f){
+  const val = answers[f.key] ?? "";
+  const hint = f.hint ? `<div class="hint">${f.hint}</div>` : "";
+  const reqMark = f.required ? ` <span class="req">*required</span>` : "";
+  let control;
+  if(f.type==="textarea"){
+    control=`<textarea data-k="${f.key}" placeholder="${f.ph||""}">${escapeHTML(val)}</textarea>`;
+  } else if(f.type==="select"){
+    control=`<select data-k="${f.key}">`+f.options.map(o=>`<option value="${o}"${o===val?" selected":""}>${o}</option>`).join("")+`</select>`;
+  } else {
+    control=`<input type="text" data-k="${f.key}" placeholder="${f.ph||""}" value="${escapeHTML(val)}">`;
+  }
+  const note = f.required ? `<div class="fieldnote" data-note="${f.key}">A loop needs a checkable done-condition. This is the one thing the wizard won't let you skip.</div>` : "";
+  return `<div class="field">${`<label>${f.label}${reqMark}</label>`}${hint}${control}${note}</div>`;
+}
+function renderFields(){
+  const s=STEPS[step];
+  $("stephead").textContent=s.head;
+  $("stepsub").textContent=s.sub;
+  let html=""; let i=0;
+  while(i<s.fields.length){
+    const f=s.fields[i];
+    if(f.half && s.fields[i+1] && s.fields[i+1].half){
+      html+=`<div class="two">${fieldHTML(f)}${fieldHTML(s.fields[i+1])}</div>`; i+=2;
+    } else { html+=fieldHTML(f); i+=1; }
+  }
+  $("fields").innerHTML=html;
+  $("fields").querySelectorAll("[data-k]").forEach(inp=>{
+    inp.addEventListener("input",e=>{
+      answers[e.target.dataset.k]=e.target.value;
+      if(e.target.dataset.k==="done_check") reflectDoneValidity();
+      renderOutput();
+    });
+  });
+  reflectDoneValidity();
+  $("back").disabled = step===0;
+  $("next").textContent = step===STEPS.length-1 ? "Done" : "Next →";
+}
+function reflectDoneValidity(){
+  const inp=document.querySelector('[data-k="done_check"]');
+  const note=document.querySelector('[data-note="done_check"]');
+  if(!inp) return;
+  const bad=!hasDone();
+  inp.classList.toggle("invalid",bad);
+  if(note) note.classList.toggle("show",bad);
+}
+function renderOutput(){
+  $("refuse").classList.toggle("show", !hasDone());
+  let text, fname;
+  if(mode==="loop"){
+    if(view==="loop"){ text=renderLoop(dialect); fname=`loop.${dialect}.${loopExt(dialect)}`; }
+    else if(view==="objectives"){ text=JSON.stringify(buildObjectives(),null,2); fname="objectives.json"; }
+    else { text=buildRunbook(); fname="RUNBOOK.md"; }
+  } else {
+    const files=scaffoldFiles();
+    if(selectedScaffold>=files.length) selectedScaffold=0;
+    text=files[selectedScaffold].text; fname=files[selectedScaffold].path;
+  }
+  $("output").textContent=text;
+  $("fname").textContent=fname;
+}
+function renderTabs(){
+  const t=$("tabs"); t.innerHTML="";
+  if(mode==="loop"){
+    t.className="tabs";
+    [["loop","loop"],["objectives","objectives.json"],["runbook","RUNBOOK.md"]].forEach(([v,label])=>{
+      const b=document.createElement("button");
+      b.className="tab"+(view===v?" active":""); b.textContent=label;
+      b.onclick=()=>{ view=v; renderTabs(); renderOutput(); };
+      t.appendChild(b);
+    });
+  } else {
+    t.className="tabs filetree";
+    scaffoldFiles().forEach((f,i)=>{
+      const b=document.createElement("button");
+      b.className="tab file"+(selectedScaffold===i?" active":""); b.textContent=f.path;
+      b.onclick=()=>{ selectedScaffold=i; renderTabs(); renderOutput(); };
+      t.appendChild(b);
+    });
+  }
+}
+function applyMode(){
+  document.querySelectorAll("#modebar .modebtn").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+  const sc = mode==="scaffold";
+  $("dl-loop").style.display = sc?"none":"";
+  $("dl-obj").style.display = sc?"none":"";
+  $("dl-run").style.display = sc?"none":"";
+  $("dl-file").style.display = sc?"":"none";
+  $("dl-zip").style.display = sc?"":"none";
+}
+function renderAll(){ renderSteps(); renderFields(); applyMode(); renderTabs(); renderOutput(); }
+function escapeHTML(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+$("next").onclick=()=>{ if(step<STEPS.length-1){ step++; renderAll(); } };
+$("back").onclick=()=>{ if(step>0){ step--; renderAll(); } };
+document.querySelectorAll("#modebar .modebtn").forEach(b=> b.onclick=()=>{ mode=b.dataset.mode; selectedScaffold=0; applyMode(); renderTabs(); renderOutput(); });
+$("copy").onclick=async()=>{
+  try{ await navigator.clipboard.writeText($("output").textContent); flash($("copy"),"Copied ✓"); }
+  catch{ flash($("copy"),"Press Ctrl+C"); }
+};
+function flash(btn,msg){ const o=btn.textContent; btn.textContent=msg; setTimeout(()=>btn.textContent=o,1300); }
+function download(name,text){
+  const blob=new Blob([text],{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=url; a.download=name; document.body.appendChild(a); a.click();
+  a.remove(); URL.revokeObjectURL(url);
+}
+function guardOr(fn){ if(!hasDone()){ view="loop"; renderTabs(); renderOutput();
+  document.querySelector('[data-k="done_check"]')?.focus();
+  const r=$("refuse"); r.classList.add("show"); r.animate?.([{opacity:.4},{opacity:1}],{duration:280}); return; } fn(); }
+$("dl-loop").onclick=()=>guardOr(()=>download(`loop.${dialect}.${loopExt(dialect)}`, renderLoop(dialect)));
+$("dl-obj").onclick=()=>guardOr(()=>download("objectives.json", JSON.stringify(buildObjectives(),null,2)));
+$("dl-run").onclick=()=>guardOr(()=>download("RUNBOOK.md", buildRunbook()));
+$("dl-file").onclick=()=>guardOr(()=>{ const f=scaffoldFiles()[selectedScaffold]; download(f.path.split("/").pop(), f.text); });
+$("dl-zip").onclick=()=>guardOr(()=>{
+  const blob=makeZip(scaffoldFiles().map(f=>({name:f.path, text:f.text})));
+  const url=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=url; a.download=`${slugify(answers.goal)}-loop.zip`; document.body.appendChild(a); a.click();
+  a.remove(); URL.revokeObjectURL(url);
+});
+
+(function addDialectPicker(){
+  const bar=document.createElement("div");
+  bar.style.cssText="display:flex;gap:6px;align-items:center;margin:-4px 0 12px;flex-wrap:wrap";
+  bar.innerHTML=`<span style="color:var(--subtle);font-size:12px;margin-right:2px">format</span>`;
+  DIALECTS.forEach(d=>{
+    const b=document.createElement("button");
+    b.className="tab"+(d===dialect?" active":""); b.textContent=d; b.dataset.d=d;
+    b.onclick=()=>{ dialect=d; bar.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.d===dialect)); if(view!=="loop"){view="loop";renderTabs();} renderOutput(); };
+    bar.appendChild(b);
+  });
+  $("tabs").after(bar);
+})();
+
+// Optional URL prefill: ?demo=triage|replies &mode=scaffold &format=goal|continuous|yaml|spec
+// Lets you share a populated example (and powers the README screenshots).
+(function applyQuery(){
+  const q=new URLSearchParams(location.search);
+  const DEMOS={
+    triage:{ goal:"Morning triage for a small team", done_check:"tests in the touched module pass and lint is clean",
+      cadence:"cron", budget_max_iters:"20", budget_max_wall:"45m", budget_on_exhaust:"park-and-report",
+      may_touch:"src/, tests/", read_only:"docs/", forbidden:"merging, deleting, pushing to main",
+      human_gates:"every PR — draft only, human merges", delegation_model:"hierarchical", delegation_subdelegate:"yes", memory_path:"./state" },
+    replies:{ goal:"Draft 5 on-brand reply candidates to high-signal posts each morning, for human approval",
+      done_check:"5 drafts written to reply-drafts/ each tagged with the source URL, none auto-posted",
+      cadence:"cron", budget_max_iters:"15", budget_max_wall:"30m", budget_on_exhaust:"park-and-report",
+      may_touch:"reply-drafts/", read_only:"bookmarks/", forbidden:"posting or replying publicly, using another account",
+      human_gates:"every post — draft only, human posts", delegation_model:"self-reflect and decompose", delegation_subdelegate:"no", memory_path:"./state" }
+  };
+  const demo=q.get('demo'); if(demo && DEMOS[demo]) Object.assign(answers, DEMOS[demo]);
+  if(q.get('mode')==='scaffold') mode='scaffold';
+  const f=q.get('format'); if(f && DIALECTS.includes(f)) dialect=f;
+})();
+
+renderAll();
+</script>
+</body>
+</html>

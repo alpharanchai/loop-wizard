@@ -1,0 +1,57 @@
+# Agent Profile (YAML + scheduler)
+
+> Universal loop spec — schedule with cron, systemd timers, Windows Task Scheduler, or any agent runtime's built-in scheduler.
+
+## Schedule
+Run this profile on your scheduler of choice. Translate the simplified cadence into your scheduler's format:
+`# cadence: cron  ->  run: your_agent --profile compile-the-ranch-daily-digest-and-publi`
+(e.g. `0 * * * *` for hourly cron, or trigger on an `event` for event-driven runtimes.)
+
+## Profile (`compile-the-ranch-daily-digest-and-publi.yaml`)
+
+```yaml
+profile:
+  id: compile-the-ranch-daily-digest-and-publi # A slugified version of the goal for unique identification
+  goal: "Compile the Ranch daily digest and publish it as a subscribable podcast"
+  done_check: "today's daily/YYYY-MM-DD.md exists AND its mp3 is in the RSS feed with today's pubDate"
+  cadence: "cron"
+  budgets:
+    max_iters: 1
+    max_tokens: 200000
+    max_wall: 20m
+    on_exhaust: "park and report to #simon"
+  constraints:
+    may_touch: [daily/, podcast/feed.xml]
+    read_only: [log.md, Sessions/]
+    forbidden: [publishing to X, any trading system, the live trading system]
+  human_gates: "none (internal only)"
+  delegation:
+    model: "local Gemma :8080"
+    subdelegate: "no"
+  memory_path: "daily/.digest-state.json"
+  # Add other runtime-specific configuration here
+```
+
+## Agent Behavior
+This agent is designed to be invoked periodically by a scheduler. Each invocation should be treated as a distinct execution cycle, though it can leverage persistent memory.
+
+### Execution Flow
+1.  **Load State:** Load agent's state from `daily/.digest-state.json`.
+2.  **Review Objectives:** Read `objectives.json` to ensure alignment.
+3.  **Execute Task:** Perform a single, focused task towards the `Compile the Ranch daily digest and publish it as a subscribable podcast`.
+4.  **Update State:** Save any changes or progress to `daily/.digest-state.json`.
+5.  **Check Done Condition:** Evaluate if today's daily/YYYY-MM-DD.md exists AND its mp3 is in the RSS feed with today's pubDate is met. If so, log completion and potentially disable the schedule.
+6.  **Report:** Log status and any relevant output.
+
+---
+### Guardrail Battery:
+*   **Before each iteration:** Grade last iteration's result vs its prediction before doing more.
+*   **Budget & Park-and-Report:** This loop is budgeted for:
+    *   Max Iterations: 1 (0 for unlimited)
+    *   Max Tokens: 200000 (0 for unlimited)
+    *   Max Wall-Clock Time: 20m minutes (0 for unlimited)
+    If any budget is exhausted, the agent MUST park and report to #simon.
+*   **Forbidden:** publishing to X, any trading system, the live trading system
+*   **Approval Gates:** none (internal only)
+*   **Anti-Drift:** Re-read `objectives.json` every few iterations.
+---

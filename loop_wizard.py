@@ -23,14 +23,14 @@ QUESTIONS = [
     {"key": "memory_path", "prompt": "Path for agent's persistent memory/state (e.g., 'memory.json', 'state/')", "default": "agent_memory.json"},
 ]
 
-DIALECTS = ["claude-goal", "claude-loop", "hermes-cron", "loop-spec"]
-DEFAULT_DIALECT = "claude-goal"
+DIALECTS = ["goal", "continuous", "yaml", "spec"]
+DEFAULT_DIALECT = "goal"
 TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "templates")
 
 def load_answers(filepath):
     """Loads answers from a JSON file."""
     try:
-        with open(filepath, 'r') as f:
+        with open(filepath, 'r', encoding='utf-8') as f:
             answers = json.load(f)
         # Validate loaded keys against expected questions
         for q in QUESTIONS:
@@ -72,7 +72,7 @@ def run_interview():
 def render_template(template_path, answers):
     """Renders a template file with provided answers."""
     try:
-        with open(template_path, 'r') as f:
+        with open(template_path, 'r', encoding='utf-8') as f:
             template_content = f.read()
 
         # Apply guardrail battery
@@ -113,7 +113,8 @@ def render_template(template_path, answers):
         
         rendered_content = template_content
         for key, value in answers.items():
-            rendered_content = rendered_content.replace(f"{{{{{key}}}}}", str(value))
+            display = ", ".join(str(x) for x in value) if isinstance(value, list) else str(value)
+            rendered_content = rendered_content.replace(f"{{{{{key}}}}}", display)
         
         # Handle any remaining missing placeholders (e.g., if a template has a key not in QUESTIONS)
         # Replace them with empty strings as per requirement.
@@ -136,14 +137,66 @@ def _as_int(value: str) -> int | str | None:
         return text
 
 
+def substitute(text: str, answers: dict) -> str:
+    """Replace every {{key}} in text with its answer (lists are joined for display)."""
+    out = text
+    for key, value in answers.items():
+        display = ", ".join(str(x) for x in value) if isinstance(value, list) else str(value)
+        out = out.replace("{{" + key + "}}", display)
+    return out
+
+
+# The full 6-capability loop scaffold: (template file in templates/scaffold/, destination
+# path relative to --out, with {slug} filled from the goal). Mirrors the five Loop
+# Engineering moves — discovery, handoff, verification, persistence, scheduling.
+SCAFFOLD_FILES = [
+    ("SKILL.md", ".claude/skills/{slug}-triage/SKILL.md"),
+    ("handoff.sh", "scripts/handoff.sh"),
+    ("reviewer.md", ".claude/agents/reviewer.md"),
+    ("state.md", "state/{slug}.md"),
+    ("connectors.json", ".mcp/connectors.json"),
+    ("workflow.yml", ".github/workflows/{slug}.yml"),
+    ("GOAL.md", "GOAL.md"),
+    ("CAPABILITIES.md", "CAPABILITIES.md"),
+    ("SCAFFOLD.md", "SCAFFOLD.md"),
+]
+
+
+def emit_scaffold(output_dir: str, answers: dict) -> None:
+    """Emit the full runnable loop scaffold (all six capabilities) into output_dir."""
+    slug = answers["goal_slug"]
+    scaffold_src = os.path.join(TEMPLATES_DIR, "scaffold")
+    for tmpl_name, rel_dest in SCAFFOLD_FILES:
+        src = os.path.join(scaffold_src, tmpl_name)
+        with open(src, "r", encoding="utf-8") as f:
+            content = substitute(f.read(), answers)
+        dest = os.path.join(output_dir, *rel_dest.format(slug=slug).split("/"))
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(dest, "w", encoding="utf-8") as f:
+            f.write(content)
+        print(f"Scaffolded: {dest}")
+
+
+def _as_list(value) -> list[str]:
+    """Normalize a constraint answer to a clean list of items.
+
+    Handles both shapes the CLI receives: a JSON list (from --from) is taken
+    item-by-item so entries that themselves contain commas stay intact; a plain
+    string (from the interview) is split on commas. Blank items are dropped.
+    """
+    if isinstance(value, list):
+        return [str(x).strip() for x in value if str(x).strip()]
+    return [s.strip() for s in str(value or "").split(",") if s.strip()]
+
+
 def emit_files(output_dir, answers, dialect_name, rendered_loop_content):
     """Emits the generated files to the specified output directory."""
     os.makedirs(output_dir, exist_ok=True)
 
-    # 1. Rendered loop file
-    loop_filename = f"loop.{dialect_name}.md" if dialect_name != "hermes-cron" else f"loop.{dialect_name}.txt"
+    # 1. Rendered loop file (the yaml dialect gets a .yaml extension; the rest are Markdown)
+    loop_filename = f"loop.{dialect_name}.yaml" if dialect_name == "yaml" else f"loop.{dialect_name}.md"
     loop_filepath = os.path.join(output_dir, loop_filename)
-    with open(loop_filepath, 'w') as f:
+    with open(loop_filepath, 'w', encoding='utf-8') as f:
         f.write(rendered_loop_content)
     print(f"Generated loop file: {loop_filepath}")
 
@@ -152,9 +205,9 @@ def emit_files(output_dir, answers, dialect_name, rendered_loop_content):
         "goal": answers["goal"],
         "done_check": answers["done_check"],
         "constraints": {
-            "may_touch": [s.strip() for s in answers["may_touch"].split(',') if s.strip()],
-            "read_only": [s.strip() for s in answers["read_only"].split(',') if s.strip()],
-            "forbidden": [s.strip() for s in answers["forbidden"].split(',') if s.strip()]
+            "may_touch": _as_list(answers["may_touch"]),
+            "read_only": _as_list(answers["read_only"]),
+            "forbidden": _as_list(answers["forbidden"])
         },
         "budgets": {
             "max_iters": _as_int(answers["budget_max_iters"]),
@@ -165,8 +218,8 @@ def emit_files(output_dir, answers, dialect_name, rendered_loop_content):
         "human_gates": answers["human_gates"]
     }
     objectives_filepath = os.path.join(output_dir, "objectives.json")
-    with open(objectives_filepath, 'w') as f:
-        json.dump(objectives_data, f, indent=2)
+    with open(objectives_filepath, 'w', encoding='utf-8') as f:
+        json.dump(objectives_data, f, indent=2, ensure_ascii=False)
     print(f"Generated objectives file: {objectives_filepath}")
 
     # 3. RUNBOOK.md
@@ -221,7 +274,7 @@ def emit_files(output_dir, answers, dialect_name, rendered_loop_content):
         Generated by Loop Wizard on {datetime.now().isoformat()}
     """)
     runbook_filepath = os.path.join(output_dir, "RUNBOOK.md")
-    with open(runbook_filepath, 'w') as f:
+    with open(runbook_filepath, 'w', encoding='utf-8') as f:
         f.write(runbook_content)
     print(f"Generated runbook file: {runbook_filepath}")
 
@@ -252,6 +305,13 @@ def main():
         default="./loop-out",
         help="Output directory for generated files. Default: ./loop-out"
     )
+    parser.add_argument(
+        "--scaffold",
+        action="store_true",
+        help="Also emit the full 6-capability loop scaffold (discovery SKILL.md, worktree\n"
+             "handoff script, a SEPARATE adversarial evaluator, state file, MCP connectors,\n"
+             "and a cron workflow) — a runnable Loop Engineering setup, not just the prompt."
+    )
 
     args = parser.parse_args()
 
@@ -265,11 +325,10 @@ def main():
     else:
         answers = run_interview()
 
-    # Normalize list-valued constraint answers (a JSON --from may pass lists) to comma-strings
-    # so downstream string handling and template rendering are uniform.
-    for _key in ("may_touch", "read_only", "forbidden"):
-        if isinstance(answers.get(_key), list):
-            answers[_key] = ", ".join(str(x) for x in answers[_key])
+    # Constraint answers may arrive as a JSON list (--from) or a comma string
+    # (interview). We keep whatever shape they came in: render_template joins
+    # lists for display, and _as_list() normalizes them for objectives.json —
+    # so an item that itself contains commas is never shredded.
 
     # HARD GUARDRAIL: done_check validation
     if not answers.get("done_check") or not answers["done_check"].strip():
@@ -286,6 +345,8 @@ def main():
     rendered_content = render_template(template_path, answers)
 
     emit_files(args.out, answers, args.dialect, rendered_content)
+    if args.scaffold:
+        emit_scaffold(args.out, answers)
     print("\nLoop Wizard completed successfully!")
 
 if __name__ == "__main__":

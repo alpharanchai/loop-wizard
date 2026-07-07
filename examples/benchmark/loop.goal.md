@@ -1,7 +1,9 @@
-# Claude Goal-Oriented Agent Loop
+# Goal-Oriented Agent Loop
+
+> Universal loop spec — drop into any agent runtime (Claude, GPT, Gemini, a local model, or your own harness).
 
 ## Goal
-/goal Run local-vs-cloud inference benchmarks on the rig and draft an X post from the results
+Run local-vs-cloud inference benchmarks on the rig and draft an X post from the results
 
 ## Done Condition
 The agent considers its task complete when: a new row in the Lab (/api/bench/summary) dated today AND a draft posted to #reply-drafts
